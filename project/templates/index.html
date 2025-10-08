@@ -9,7 +9,10 @@
       integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
       crossorigin="anonymous"
     />
-    <link rel="stylesheet" href="css/index.css" />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/index.css') }}"
+    />
     <title>Index Page</title>
   </head>
   <body>
@@ -17,7 +20,6 @@
       <nav class="navbar navbar-expand-lg">
         <div class="container-fluid align-items-center gap-2">
           <a href="index.html" class="navbar-brand fw-semibold">LOGO</a>
-
           <form class="search-wrap flex-grow-1 my-0 px-lg-3" role="search">
             <div class="input-group">
               <input
@@ -82,11 +84,16 @@
                 />
               </svg>
             </a>
-            <a class="btn btn-outline-dark flex-shrink-0" href="#">Sign in</a>
+            <a
+              class="btn btn-outline-dark"
+              data-bs-toggle="modal"
+              data-bs-target="#loginModal"
+              >Sign In</a
+            >
           </div>
 
           <!-- User -->
-          <!-- <div class="dropdown d-lg-none ms-auto">
+          <!--<div class="dropdown d-lg-none ms-auto">
             <button
               class="btn btn-outline-secondary rounded-3"
               type="button"
@@ -158,7 +165,7 @@
                 </a>
               </div>
             </div>
-          </div> -->
+          </div>-->
           <!-- Vendor -->
           <div class="dropdown d-lg-none ms-auto">
             <button
@@ -222,7 +229,7 @@
                   >
                     <path d="M4.502 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3" />
                     <path
-                      d="M14.002 13a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2V5A2 2 0 0 1 2 3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-1.998 2M14 2H4a1 1 0 0 0-1 1h9.002a2 2 0 0 1 2 2v7A1 1 0 0 0 15 11V3a1 1 0 0 0-1-1M2.002 4a1 1 0 0 0-1 1v8l2.646-2.354a.5.5 0 0 1 .63-.062l2.66 1.773 3.71-3.71a.5.5 0 0 1 .577-.094l1.777 1.947V5a1 1 0 0 0-1-1z"
+                      d="M14.002 13a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2V5A2 2 0 0 1 2 3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-1.998 2M14 2H4a1 1 0 0 0-1 1h9.002a2 2 0 0 1 2 2v7A2 2 0 0 0 15 11V3a1 1 0 0 0-1-1M2.002 4a1 1 0 0 0-1 1v8l2.646-2.354a.5.5 0 0 1 .63-.062l2.66 1.773 3.71-3.71a.5.5 0 0 1 .577-.094l1.777 1.947V5a1 1 0 0 0-1-1z"
                     />
                   </svg>
                   Gallery
@@ -317,7 +324,6 @@
         </div>
       </nav>
     </header>
-
     <main>
       <div class="container-fluid bg-body-secondary py-2">
         <div
@@ -329,7 +335,6 @@
             <option>Price (Low–High)</option>
             <option>Price (High–Low)</option>
           </select>
-
           <button class="btn btn-outline-secondary btn-sm btn-chip">
             #Australia
           </button>
@@ -370,7 +375,7 @@
           >
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_australia.jpg"
+                src="{{ url_for('static', filename='img/category_australia.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Australia image"
                 loading="lazy"
@@ -378,7 +383,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_nature.jpg"
+                src="{{ url_for('static', filename='img/category_nature.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Nature image"
                 loading="lazy"
@@ -386,7 +391,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_wallpapers.jpg"
+                src="{{ url_for('static', filename='img/category_wallpapers.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Wallpaper image"
                 loading="lazy"
@@ -394,7 +399,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_lifestyle.jpg"
+                src="{{ url_for('static', filename='img/category_lifestyle.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Lifestyle image"
                 loading="lazy"
@@ -402,7 +407,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_food.jpg"
+                src="{{ url_for('static', filename='img/category_food.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Food image"
                 loading="lazy"
@@ -410,7 +415,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_animals.jpg"
+                src="{{ url_for('static', filename='img/category_animals.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Animals image"
                 loading="lazy"
@@ -418,7 +423,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_architecture.jpg"
+                src="{{ url_for('static', filename='img/category_architecture.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Architecture image"
                 loading="lazy"
@@ -426,14 +431,13 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_people.jpg"
+                src="{{ url_for('static', filename='img/category_people.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="People image"
                 loading="lazy"
               />
             </div>
           </div>
-
           <div
             class="d-none d-md-grid d-lg-none gap-2"
             style="
@@ -446,7 +450,7 @@
               style="grid-column: 1 / span 2"
             >
               <img
-                src="./img/category_australia.jpg"
+                src="{{ url_for('static', filename='img/category_australia.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Australia image"
                 loading="lazy"
@@ -454,7 +458,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_nature.jpg"
+                src="{{ url_for('static', filename='img/category_nature.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Nature image"
                 loading="lazy"
@@ -462,7 +466,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_wallpapers.jpg"
+                src="{{ url_for('static', filename='img/category_wallpapers.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Wallpaper image"
                 loading="lazy"
@@ -470,7 +474,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_lifestyle.jpg"
+                src="{{ url_for('static', filename='img/category_lifestyle.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Lifestyle image"
                 loading="lazy"
@@ -478,7 +482,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_food.jpg"
+                src="{{ url_for('static', filename='img/category_food.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Food image"
                 loading="lazy"
@@ -486,7 +490,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_animals.jpg"
+                src="{{ url_for('static', filename='img/category_animals.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Animals image"
                 loading="lazy"
@@ -494,7 +498,7 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_architecture.jpg"
+                src="{{ url_for('static', filename='img/category_architecture.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Architecture image"
                 loading="lazy"
@@ -502,14 +506,13 @@
             </div>
             <div class="rounded-4 overflow-hidden bg-white">
               <img
-                src="./img/category_people.jpg"
+                src="{{ url_for('static', filename='img/category_people.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="People image"
                 loading="lazy"
               />
             </div>
           </div>
-
           <div
             class="d-none d-lg-grid gap-2"
             style="
@@ -524,7 +527,7 @@
               style="grid-column: 1 / 3; grid-row: 1 / 2"
             >
               <img
-                src="./img/category_australia.jpg"
+                src="{{ url_for('static', filename='img/category_australia.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Australia image"
               />
@@ -534,7 +537,7 @@
               style="grid-column: 3 / 5; grid-row: 1 / 2"
             >
               <img
-                src="./img/category_nature.jpg"
+                src="{{ url_for('static', filename='img/category_nature.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Nature image"
               />
@@ -544,7 +547,7 @@
               style="grid-column: 1 / 2; grid-row: 2 / 4"
             >
               <img
-                src="./img/category_wallpapers.jpg"
+                src="{{ url_for('static', filename='img/category_wallpapers.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Wallpaper image"
               />
@@ -554,7 +557,7 @@
               style="grid-column: 2 / 4; grid-row: 2 / 3"
             >
               <img
-                src="./img/category_lifestyle.jpg"
+                src="{{ url_for('static', filename='img/category_lifestyle.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Lifestyle image"
               />
@@ -564,7 +567,7 @@
               style="grid-column: 2 / 4; grid-row: 3 / 4"
             >
               <img
-                src="./img/category_food.jpg"
+                src="{{ url_for('static', filename='img/category_food.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Food image"
               />
@@ -574,7 +577,7 @@
               style="grid-column: 4 / 5; grid-row: 2 / 4"
             >
               <img
-                src="./img/category_animals.jpg"
+                src="{{ url_for('static', filename='img/category_animals.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Animals image"
               />
@@ -584,7 +587,7 @@
               style="grid-column: 1 / span 2; grid-row: 4 / span 1"
             >
               <img
-                src="./img/category_architecture.jpg"
+                src="{{ url_for('static', filename='img/category_architecture.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="Architecture image"
               />
@@ -594,7 +597,7 @@
               style="grid-column: 3 / 5; grid-row: 4 / 5"
             >
               <img
-                src="./img/category_people.jpg"
+                src="{{ url_for('static', filename='img/category_people.jpg') }}"
                 class="w-100 h-100 object-fit-cover"
                 alt="People image"
               />
@@ -603,7 +606,6 @@
         </div>
       </div>
     </main>
-
     <footer class="bg-light border-top mt-5">
       <div class="container py-4">
         <div class="row gy-3">
@@ -615,13 +617,169 @@
               <a href="#" class="link-secondary">Contact</a>
             </div>
             <div class="text-muted small mt-1">
-              ©2025 JU YEON SEO · Images from Unsplash
+              ©2025 IFN582 Group5 · Images from Unsplash
             </div>
           </div>
         </div>
       </div>
     </footer>
 
+    <div
+      class="modal fade"
+      id="loginModal"
+      tabindex="-1"
+      aria-labelledby="loginModalLabel"
+      aria-hidden="true"
+    >
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="loginModalLabel">Sign In</h5>
+            <button
+              type="button"
+              class="btn-close"
+              data-bs-dismiss="modal"
+              aria-label="Close"
+            ></button>
+          </div>
+
+          <div class="modal-body">
+            <ul class="nav nav-tabs mb-3" id="authTab" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link active"
+                  id="signin-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#signin"
+                  type="button"
+                  role="tab"
+                  aria-controls="signin"
+                  aria-selected="true"
+                >
+                  Sign In
+                </button>
+              </li>
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link"
+                  id="signup-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#signup"
+                  type="button"
+                  role="tab"
+                  aria-controls="signup"
+                  aria-selected="false"
+                >
+                  Sign Up
+                </button>
+              </li>
+            </ul>
+
+            <div class="tab-content" id="authTabContent">
+              <div
+                class="tab-pane fade show active"
+                id="signin"
+                role="tabpanel"
+                aria-labelledby="signin-tab"
+              >
+                <form action="#" method="POST">
+                  <div class="mb-3">
+                    <label for="signin-username" class="form-label"
+                      >Username</label
+                    >
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="signin-username"
+                      placeholder="Enter username"
+                      required
+                    />
+                  </div>
+                  <div class="mb-3">
+                    <label for="signin-password" class="form-label"
+                      >Password</label
+                    >
+                    <input
+                      type="password"
+                      class="form-control"
+                      id="signin-password"
+                      placeholder="Enter password"
+                      required
+                    />
+                  </div>
+
+                  <div class="mb-3">
+                    <div class="g-recaptcha" data-sitekey="YOUR_SITE_KEY"></div>
+                  </div>
+                  <button type="submit" class="btn btn-primary w-100">
+                    Login
+                  </button>
+                </form>
+                <div class="mt-2 text-end">
+                  <a href="#">Forgot password?</a>
+                </div>
+              </div>
+
+              <div
+                class="tab-pane fade"
+                id="signup"
+                role="tabpanel"
+                aria-labelledby="signup-tab"
+              >
+                <form action="#" method="POST">
+                  <div class="mb-3">
+                    <label for="signup-username" class="form-label"
+                      >Username</label
+                    >
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="signup-username"
+                      placeholder="Choose username"
+                      required
+                    />
+                  </div>
+                  <div class="mb-3">
+                    <label for="signup-email" class="form-label">Email</label>
+                    <input
+                      type="email"
+                      class="form-control"
+                      id="signup-email"
+                      placeholder="Enter email"
+                      required
+                    />
+                  </div>
+                  <div class="mb-3">
+                    <label for="signup-password" class="form-label"
+                      >Password</label
+                    >
+                    <input
+                      type="password"
+                      class="form-control"
+                      id="signup-password"
+                      placeholder="Choose password"
+                      required
+                    />
+                  </div>
+
+                  <div class="mb-3">
+                    <div class="g-recaptcha" data-sitekey="YOUR_SITE_KEY"></div>
+                  </div>
+                  <button type="submit" class="btn btn-success w-100">
+                    Sign Up
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <small class="text-muted"
+              >New here? Use the Sign Up tab above.</small
+            >
+          </div>
+        </div>
+      </div>
+    </div>
     <script
       src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
       integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"

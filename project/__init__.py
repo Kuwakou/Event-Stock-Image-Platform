@@ -1,12 +1,16 @@
-# app/__init__.py
 import os
 from flask import Flask, render_template
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
+STATIC_DIR   = os.path.join(BASE_DIR, "static")
+
 def create_app():
-    here = os.path.dirname(__file__)
-    tpl_dir = os.path.join(here, "templates")
-    app = Flask(__name__, template_folder=tpl_dir)
-    app.secret_key = "dev"  # flash 용
+    app = Flask(
+        __name__,
+        template_folder=TEMPLATE_DIR,
+        static_folder=STATIC_DIR,
+    )
 
     @app.get("/")
     def index():

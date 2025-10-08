@@ -1,16 +1,2 @@
-
-__pycache__/
-*.pyc
-*.pyo
-env/
 venv/
-.venv/
-.env
-instance/
-.vscode/
-.idea/
-static/uploads/
-*.db
-*.sqlite*
-*.log
-node_modules/
+__pycache__/
