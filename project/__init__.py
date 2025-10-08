@@ -16,8 +16,8 @@ def create_app():
     def index():
         return render_template("index.html")
 
-    @app.errorhandler(404)
-    def not_found(e):
-        return render_template("errors/404.html") if os.path.exists(os.path.join(tpl_dir, "errors/404.html")) else ("404 Not Found", 404)
+    # @app.errorhandler(404)
+    # def not_found(e):
+    #     return render_template("errors/404.html") if os.path.exists(os.path.join(tpl_dir, "errors/404.html")) else ("404 Not Found", 404)
 
     return app
