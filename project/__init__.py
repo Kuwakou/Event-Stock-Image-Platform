@@ -15,5 +15,8 @@ def create_app():
     @app.get("/")
     def index():
         return render_template("index.html")
+    
+    from .views import bp as main_bp
+    app.register_blueprint(main_bp, url_prefix="")
 
     return app
