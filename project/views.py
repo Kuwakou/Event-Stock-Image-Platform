@@ -18,49 +18,54 @@ def get_cart(user_id):
     cur = mysql.connection.cursor()
 
     #find user's cart
-    cur.execute("SELECT * FROM cart WHERE userID = %s", (user_id,))
+    cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
+    
     if not user_cart:
         cur.close
         return("Cart is empty!")
         #flash("Cart is empty!")
         #return redirect(url_for('main.index'))
     
-    cart_id = user_cart['id']
+    #cart_id = user_cart['id']
 
     #find cart items
-    cur.execute("SELECT * from cartitem WHERE cartID = %s", (user_cart['id'],))
-    items_in_cart= cur.fetchall()
+    cur.execute("SELECT image_id from cart_items WHERE cart_id = %s", (user_cart['id'],))
+    image_id_in_cart= cur.fetchall()
+    
+    #print(image_id_in_cart)
+
 
     #integrate details of images
     cart_details=[]
     total = 0
-    for ci in items_in_cart:
-        cur.execute("SELECT * FROM image WHERE id = %s", (id,))
+    for ci in image_id_in_cart:
+        cur.execute("SELECT * FROM images WHERE id = %s", (id,))
         img = cur.fetchall()
-        if img:
-            #find the license for the image (TBC for the data)
-            cur.execute("SELECT license_id FROM image_licenses WHERE image_id = %s", (img['id']))
-            license_id=cur.fetchall()
-            cur.execute("SELECT * FROM licenses WHERE id = %s", (license_id,))
-            type_license = cur.fetchall()
+        print (img)
+        #find the license for the image (TBC for the data)
+        cur.execute("SELECT license_id FROM image_licenses WHERE image_id = %s", (img['id']))
+        license_id=cur.fetchall()
+        cur.execute("SELECT * FROM licenses WHERE id = %s", (license_id,))
+        type_license = cur.fetchall()
 
-            #build cart items details
-            cart_item={
-                "images": img,  #TBC for the real image from database
-                "title": img["title"],
-                "description": img["description"],
-                "price": img["price"],
-                "category": img.get("category", ""),
-                "licenses": type_license,
-                "format": img['format']
-            }
+        #build cart items details
+        cart_item={
+            "images": img,  #TBC for the real image from database
+            "title": img["title"],
+            "description": img["description"],
+            "price": img["price"],
+            "category": img.get("category", ""),
+            "licenses": type_license,
+            "format": img['format']
+        }
 
-            cart_details.append (cart_item)
-            total += img['price']
+        cart_details.append (cart_item)
+        total += img['price']
         
     #session['user_id']=user_id
     cur.close()  # 記得關閉 cursor
+    
     return render_template("checkout.html",cart_item = cart_details, total = round(total,2) ) #total="{:.2f}".format(total)
 
 

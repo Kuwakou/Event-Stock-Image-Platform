@@ -1,4 +1,3 @@
-
 CREATE DATABASE IF NOT EXISTS IFN582;
 USE IFN582;
 
@@ -6,13 +5,7 @@ DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS order_items;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS cart_items;
-DROP TABLE IF EXISTS cart; File "C:\Users\Yi Ting\AppData\Local\Programs\Python\Python313\Lib\site-packages\MySQLdb\cursors.py", line 330, in _query  
-    db.query(q)
-    ~~~~~~~~^^^
-  File "C:\Users\Yi Ting\AppData\Local\Programs\Python\Python313\Lib\site-packages\MySQLdb\connections.py", line 280, in query
-    _mysql.connection.query(self, query)
-    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
-MySQLdb.ProgrammingError: (1064, "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'Personal use only' at line 3")
+DROP TABLE IF EXISTS carts;
 DROP TABLE IF EXISTS image_license;
 DROP TABLE IF EXISTS image_category;
 DROP TABLE IF EXISTS licenses;
@@ -43,7 +36,7 @@ CREATE TABLE events (
 );
 
 -- IMAGES (event_id is NOT NULL, and FK uses ON DELETE RESTRICT)
-CREATE TABLE image (
+CREATE TABLE images (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   title VARCHAR(255) NOT NULL,
   description TEXT,
@@ -53,12 +46,13 @@ CREATE TABLE image (
   price DECIMAL(10,2),
   event_id INT NOT NULL,
   uploader_id INT,
+  url VARCHAR(50),
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE RESTRICT,
   FOREIGN KEY (uploader_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
-CREATE INDEX idx_image_event_id ON image(event_id);
-CREATE INDEX idx_image_uploader_id ON image(uploader_id);
+CREATE INDEX idx_images_event_id ON images(event_id);
+CREATE INDEX idx_images_uploader_id ON images(uploader_id);
 
 -- CATEGORIES
 CREATE TABLE categories (
@@ -72,7 +66,7 @@ CREATE TABLE image_category (
   category_id INT,
   added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (image_id, category_id),
-  FOREIGN KEY (image_id) REFERENCES image(id) ON DELETE CASCADE,
+  FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE,
   FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_image_category_image_id ON image_category(image_id);
@@ -91,32 +85,32 @@ CREATE TABLE image_license (
   license_id INT,
   price_override DECIMAL(10,2),
   PRIMARY KEY (image_id, license_id),
-  FOREIGN KEY (image_id) REFERENCES image(id) ON DELETE CASCADE,
+  FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE,
   FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_image_license_image_id ON image_license(image_id);
 CREATE INDEX idx_image_license_license_id ON image_license(license_id);
 
 -- CARTS 
-CREATE TABLE cart (  <!--in mysql, name of this table is called "cart"-->
+CREATE TABLE carts (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id INT UNIQUE NOT NULL,
   created_at DATETIME,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE INDEX idx_cart_user_id ON cart(user_id);
+CREATE INDEX idx_carts_user_id ON carts(user_id);
 
 -- CART ITEMS
-CREATE TABLE cartitem (
+CREATE TABLE cart_items (
   cart_id INT NOT NULL,
   image_id INT NOT NULL,
   added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (cart_id, image_id),
-  FOREIGN KEY (cart_id) REFERENCES cart(id) ON DELETE CASCADE,
-  FOREIGN KEY (image_id) REFERENCES image(id) ON DELETE CASCADE
+  FOREIGN KEY (cart_id) REFERENCES carts(id) ON DELETE CASCADE,
+  FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE
 );
-CREATE INDEX idx_cartitem_cart_id ON cartitem(cart_id);
-CREATE INDEX idx_cartitem_image_id ON cartitem(image_id);
+CREATE INDEX idx_cart_items_cart_id ON cart_items(cart_id);
+CREATE INDEX idx_cart_items_image_id ON cart_items(image_id);
 
 -- ORDERS
 CREATE TABLE orders (
@@ -139,7 +133,7 @@ CREATE TABLE order_items (
   CONSTRAINT fk_order_items_order
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
   CONSTRAINT fk_order_items_image
-    FOREIGN KEY (image_id) REFERENCES image(id) ON DELETE RESTRICT,
+    FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE RESTRICT,
   CONSTRAINT fk_order_items_license
     FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE RESTRICT,
   UNIQUE KEY uq_order_item_unique (order_id, image_id, license_id),
@@ -173,9 +167,9 @@ INSERT INTO users (id, name, email, role) VALUES
 
 -- EVENTS
 INSERT INTO events (id, name, event_date, location, description) VALUES
-(1, 'Brisbane Festival', '2025-09-07', 'South Bank, Brisbane', 'City-wide cultural festival featuring music and fireworks.'),
-(2, 'QUT Open Day', '2025-08-10', 'QUT Gardens Point', 'University open day with campus tours.'),
-(3, 'Riverfire', '2025-09-28', 'Brisbane River', 'Fireworks and drone show over the river.');
+(1, 'Tourism', '2025-09-07', 'Australia', 'The best view in Australia.'),
+(2, 'Photography Contest', '2025-08-10', 'QUT Campus', 'Public photographic contest in QUT.'),
+(3, 'WorldTour', '2025-09-28', 'Worldwide', 'Every corner in the world.');
 
 -- CATEGORIES
 INSERT INTO categories (id, name) VALUES
@@ -183,32 +177,32 @@ INSERT INTO categories (id, name) VALUES
 
 -- LICENSES
 INSERT INTO licenses (id, type, terms) VALUES
-(1, 'non-commercial', 'Personal use only- no redistribution.'),
+(1, 'non-commercial', 'Personal use only; no redistribution.'),
 (2, 'commercial', 'Commercial use allowed with attribution.'),
 (3, 'editorial', 'Editorial use in news and blogs only.');
 
 -- IMAGES
-INSERT INTO image (id, title, description, resolution, format, uploaded_at, price, event_id, uploader_id) VALUES
-(1, 'River Sunset', 'Sunset over Brisbane River', '4000x2667', 'jpg', '2025-09-01', 9.99, 1, 3),
-(2, 'City Skyline', 'Brisbane skyline at blue hour', '4096x2731', 'jpg', '2025-09-01', 12.0, 1, 3),
-(3, 'Festival Crowd', 'Crowd enjoying live music', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4),
-(4, 'Lantern Installation', 'Art installation glowing at night', '4032x2268', 'jpg', '2025-09-07', 10.0, 1, 4),
-(5, 'South Bank Arbour', 'Bougainvillea-covered arbour', '4000x2667', 'jpg', '2025-08-12', 8.5, 2, 3),
-(6, 'Campus Lawn', 'Students on the lawn at QUT', '4000x2667', 'jpg', '2025-08-10', 7.5, 2, 3),
-(7, 'Library Atrium', 'Modern interior architecture', '4096x2731', 'jpg', '2025-08-10', 9.0, 2, 4),
-(8, 'Graduation Toss', 'Grads tossing caps', '4000x2667', 'jpg', '2025-07-15', 12.0, 2, 4),
-(9, 'Drone Formation', 'Drone show over the river', '3840x2160', 'jpg', '2025-09-28', 13.5, 3, 3),
-(10, 'Fireworks Burst', 'Long exposure fireworks', '6000x4000', 'jpg', '2025-09-28', 14.0, 3, 3),
-(11, 'Riverside Path', 'Joggers in the morning light', '4000x2667', 'jpg', '2025-07-30', 6.99, 1, 4),
-(12, 'Story Bridge', 'Iconic bridge at dusk', '4096x2731', 'jpg', '2025-07-30', 9.99, 1, 4),
-(13, 'Market Stalls', 'Night market stalls', '4000x2667', 'jpg', '2025-09-06', 8.0, 1, 3),
-(14, 'Botanic Gardens', 'Palm avenue', '4000x2667', 'jpg', '2025-08-05', 7.25, 2, 3),
-(15, 'Museum Facade', 'Queensland Museum exterior', '4096x2731', 'jpg', '2025-08-05', 8.75, 2, 4);
+INSERT INTO images (id, title, description, resolution, format, uploaded_at, price, event_id, uploader_id, url) VALUES
+(1, 'Polar Bear', 'Polar Bear in Arctic', '4000x2667', 'jpg', '2025-09-01', 9.99, 2, 3, 'category_animals.jpg'),
+(2, 'White Building', 'Beautiful Architecture', '4096x2731', 'jpg', '2025-09-01', 12.0, 2, 3, 'category_architecture.jpg'),
+(3, 'Festival Crowd', 'Sydney Opera', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4, 'category_australia.jpg'),
+(4, 'Healthy Food', 'The picture of healthy food', '4032x2268', 'jpg', '2025-09-07', 10.0, 2, 4, 'category_foodl.jpg'),
+(5, 'Planets', 'The corner in the house', '4000x2667', 'jpg', '2025-08-12', 8.5, 2, 3, 'category_lifestyle.jpg'),
+(6, 'Blue Mountain', 'The great mountain view', '4000x2667', 'jpg', '2025-08-10', 7.5, 1, 3, 'category_nature.jpg'),
+(7, 'People', 'The crowd of people', '4096x2731', 'jpg', '2025-08-10', 9.0, 2, 4, 'category_people.jpg'),
+(8, 'River View', 'The view of river', '4000x2667', 'jpg', '2025-07-15', 12.0, 1, 4, 'category_wallpapers.jpg'),
+(9, 'Arts', 'The great arts from famous an famous artist', '3840x2160', 'jpg', '2025-09-28', 13.5, 2, 3, 'gallery_1.jpg'),
+(10, 'Ocean View', 'Ocean view in Australia', '6000x4000', 'jpg', '2025-09-28', 14.0, 3, 3, 'gallery_2.jpg'),
+(11, 'Wallpaper', 'Classic style of the wallpaper', '4000x2667', 'jpg', '2025-07-30', 6.99, 2, 4, 'gallery_3.jpg'),
+(12, 'Aurora', 'Aurora in Tasmina', '4096x2731', 'jpg', '2025-07-30', 9.99, 3, 4, 'gallery_4.jpg'),
+(13, 'Geometry', 'Geometry for the wallpaper', '4000x2667', 'jpg', '2025-09-06', 8.0, 2, 3, 'gallery_5,jpg'),
+(14, 'White Curtain', 'The white world', '4000x2667', 'jpg', '2025-08-05', 7.25, 2, 3,'gallery_6.jpg'),
+(15, 'River Side', 'Calm in the river', '4096x2731', 'jpg', '2025-08-05', 8.75, 3, 4, 'gallery_7.jpg');
 
 -- IMAGE CATEGORIES
 INSERT INTO image_category (image_id, category_id) VALUES
-(1,1),(1,5),(2,2),(2,4),(3,3),(4,3),(4,4),(5,2),(6,1),(7,2),
-(8,3),(9,3),(9,4),(10,3),(10,4),(11,1),(12,2),(13,3),(14,1),(15,2);
+(1,1),(1,5),(2,2),(2,5),(3,3),(3,4),(4,5),(5,1),(6,1),(7,5),
+(8,1),(9,3),(10,1),(10,5),(11,2),(12,1),(12,4),(13,3),(14,3),(15,1);
 
 -- IMAGE LICENSES
 INSERT INTO image_license (image_id, license_id) VALUES
@@ -216,11 +210,11 @@ INSERT INTO image_license (image_id, license_id) VALUES
 (10,2),(11,1),(12,2),(13,3),(14,1),(15,2);
 
 -- CARTS
-INSERT INTO cart (id, user_id, created_at) VALUES
+INSERT INTO carts (id, user_id, created_at) VALUES
 (1,5,'2025-09-20'), (2,6,'2025-09-22');
 
 -- CART ITEMS
-INSERT INTO cartitem (cart_id, image_id) VALUES
+INSERT INTO cart_items (cart_id, image_id) VALUES
 (1,1),(1,3),(2,10);
 
 -- ORDERS

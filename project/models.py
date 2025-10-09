@@ -16,6 +16,7 @@ class Image:
     price: float
     event_id: str
     uploadr_id: str
+    url: str
 
 @dataclass
 class License:
