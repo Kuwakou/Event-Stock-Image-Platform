@@ -1,5 +1,5 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
+
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,7 +11,20 @@
     />
     <link rel="stylesheet" href="css/index.css" />
     <title>CHECKOUT PAGE</title>
-  </head>
+
+    <!--Emily-->
+    <!-- Bootstrap 4 CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+
+    <!-- jQuery + Popper + Bootstrap JS -->
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
+
+    <link type="text/css" rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+    <!--Emily-->
+
+
   <body>
     <header class="sticky-top border-bottom py-2 bg-white">
       <nav class="navbar navbar-expand-lg flex-nowrap">
@@ -93,125 +106,72 @@
     </header>
 
     <main>
-      <div class="container-fluid bg-body-secondary py-2">
-        <div class="d-flex flex-wrap align-items-center gap-2 w-100 justify-content-start justify-content-lg-center">
-          <select class="form-select form-select-sm w-auto">
-            <option>Latest</option>
-            <option>Popular</option>
-            <option>Price (Low–High)</option>
-            <option>Price (High–Low)</option>
-          </select>
-
-          <button class="btn btn-outline-secondary btn-sm btn-chip">#Australia</button>
-          <button class="btn btn-outline-secondary btn-sm btn-chip">#Nature</button>
-          <button class="btn btn-outline-secondary btn-sm btn-chip">#Wallpapers</button>
-          <button class="btn btn-outline-secondary btn-sm btn-chip">#Lifestyle</button>
-          <button class="btn btn-outline-secondary btn-sm btn-chip">#Food</button>
-          <button class="btn btn-outline-secondary btn-sm btn-chip">#Animals</button>
-          <button class="btn btn-outline-secondary btn-sm btn-chip">#Architecture</button>
-          <button class="btn btn-outline-secondary btn-sm btn-chip">#People</button>
-          <button class="btn btn-outline-secondary btn-sm btn-chip">#Travel</button>
-        </div>
-      </div>
-
+      {%block content%}
       <div class="container-fluid py-4">
-        <h4 class="mb-2">Your Cart (3 item)</h4>
+        <h4 class="mb-2" a href="{{ url_for('main.get_cart', user_id=5) }}">Your Cart ( item)</h4>
         <div class="table-responsive">
           <table class="table table-md align-middle">
             <thead class="table-light">
               <tr>
                 <th style="width: 48px">
-                  <input class="form-check-input" type="checkbox" />
+                  <!--input class="form-check-input" type="checkbox" /-->
                 </th>
                 <th>Item</th>
                 <th>Category</th>
                 <th>License</th>
-                <th class="text-end">Price</th>
+                <th>Price</th>
+                <th>Remove</th>
                 <th></th>
               </tr>
             </thead>
+            <!--show the items in carts-->
             <tbody>
-              <tr>
-                <td><input class="form-check-input" type="checkbox" /></td>
+            {% for item in cart_item %}
+            <tr>
+              <td><input class="form-check-input" type="checkbox" value="{{item.id}}"></td>
                 <td>
                   <div class="d-flex align-items-center gap-1" style="min-width:0;">
                     <div class="flex-shrink-0" style="width:40px;height:30px;">
-                      <img src="./img/gallery_3.jpg"
-                          class="w-100 h-100 object-fit-contain d-block" alt="Art work 3">
-                    </div>
-                    <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">Art work 3</p>
+                        <img src="{{item.format}}"  
+                          class="w-100 h-100 object-fit-contain d-block">  <!--TBC for image_url-->
+                    </div>     
+                    <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">{{item.title}}</p>
                   </div>
                 </td>
-                <td>Wallpapers</td>
-                <td>
-                  <span class="badge text-bg-dark">Commercial</span>
-                </td>
-                <td class="text-end">$9</td>
-                <td class="text-end">
-                  <button class="btn btn-outline-secondary btn-sm" type="button">
+                      <td>
+                        {% for i in item.categories %}
+                          {{ i.name }}<br>
+                        {% endfor %}
+                        
+                      </td>
+                      <td><span class="badge text-bg-dark">  
+                      
+                        {% for lic in item.licenses%}
+                          {{ lic.type }}<br>
+                        {% endfor %}
+                      
+                        </span><!-- TBC loops for licenses-->
+                      </td>
+                      <td>${{ item.price }}</td>
+              
+              <td>
+                <form action= "{{url_for('main.delete_item')}}" method="POST">
+                  <input type="hidden" name="image_id" value="{{item.id}}">
+                  <button class="btn btn-outline-secondary btn-sm" type="submit">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
                       <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
                       <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
                     </svg>
                   </button>
-                </td>
-              </tr>
-              <tr>
-                <td><input class="form-check-input" type="checkbox" /></td>
-                <td>
-                  <div class="d-flex align-items-center gap-1" style="min-width:0;">
-                    <div class="flex-shrink-0" style="width:40px;height:30px;">
-                      <img src="./img/gallery_4.jpg"
-                          class="w-100 h-100 object-fit-contain d-block" alt="Art work 4">
-                    </div>
-                    <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">Art work 4</p>
-                  </div>
-                </td>
-                <td>Nature</td>
-                <td>
-                  <span class="badge text-bg-dark">Commercial</span>
-                </td>
-                <td class="text-end">$20</td>
-                <td class="text-end">
-                  <button class="btn btn-outline-secondary btn-sm" type="button">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
-                      <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
-                      <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
-                    </svg>
-                  </button>
-                </td>
-              </tr>
-              <tr>
-                <td><input class="form-check-input" type="checkbox" /></td>
-                <td>
-                  <div class="d-flex align-items-center gap-1" style="min-width:0;">
-                    <div class="flex-shrink-0" style="width:40px;height:30px;">
-                      <img src="./img/gallery_7.jpg"
-                          class="w-100 h-100 object-fit-contain d-block" alt="Art work 7">
-                    </div>
-                    <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">Art work 7</p>
-                  </div>
-                </td>
-                <td>Nature</td>
-                <td>
-                  <span class="badge text-bg-dark">Commercial</span>
-                </td>
-                <td class="text-end">$3</td>
-                <td class="text-end">
-                  <button class="btn btn-outline-secondary btn-sm" type="button">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
-                      <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
-                      <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
-                    </svg>
-                  </button>
-                </td>
-              </tr>
+                </form>
+              </td>
+            </tr>
+            {% endfor %} 
             </tbody>
             <tfoot class="table-light">
               <tr>
-                <td colspan="4"></td>
-                <th class="text-end">Total</th>
-                <th class="text-end">$32</th>
+                <td colspan="5"></td>
+                <th class="text-end"> Total: $ {{total}}</th>
               </tr>
             </tfoot>
           </table>
@@ -220,6 +180,8 @@
         <div class="card">
           <div class="card-body">
             <h5 class="card-title">Order detail</h5>
+            <!--update the action and the method with relevant information-->
+            <form action="" method="POST">
             <div class="card p-4 mt-4" style="border-style: dashed;">
               <div class="row g-3">
                 <div class="col-12">
@@ -266,30 +228,55 @@
                 <label class="form-check-label" for="terms">I agree to the Terms and License</label>
               </div>
             </div>
+            </form>
             <div class="d-grid my-3">
-              <button class="btn btn-dark btn-lg" type="button">Check out</button>
+              <button class="btn btn-dark btn-lg" type="button" data-toggle="modal" data-target="#myModal">Check out</button>
+              <!--adjust from Emily-->
+              
+              <!--Modal-->
+              <div class="modal fade" id="myModal" tabindex="-1" aria-hidden="false">
+                  <div class="modal-dialing">
+                      <div class="modal-content">
+                          <div class="modal-header">
+                              <h5 class="modal-title">Ready for download</h5>
+                              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                          </div>
+                          <div class="modal-body">
+                            <div class="row">
+                              <div class="col-md-4">
+                                  <div class="row ; modal-box">
+                                  <img src="static/img/gallery_3.jpg" class="modal-img" style="text-align:center" alt="Art work 3">
+                                  </div>
+                                  <div class="row">
+                                  <button class="btn btn-light btn-sm" type="button">Download</button>
+                                  </div>
+                              </div>
+                              <div class="col-md-4">
+                                  <div class="row ; modal-box">
+                                  <img src="static/img/gallery_4.jpg" class="modal-img" alt="Art work 4">
+                                  </div>
+                                  <div class="row">
+                                  <button class="btn btn-light btn-sm" type="button">Download</button>
+                                  </div>
+                              </div>
+                              <div class="col-md-4">
+                                  <div class="row; modal-box">
+                                  <img src="static/img/gallery_7.jpg" class="modal-img" alt="Art work 7">
+                                  </div>
+                                  <div class="row">
+                                  <button class="btn btn-light btn-sm" type="button">Download</button>
+                                  </div>
+                              </div>
+                            </div>
+                          </div>   
+                      </div>
+                  </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </main>
-
-    <footer class="bg-light border-top mt-5">
-      <div class="container py-4">
-        <div class="row gy-3">
-          <div class="col-md">
-            <div class="small">
-              <a href="#" class="link-secondary">Licensing</a> ·
-              <a href="#" class="link-secondary">Accessibility</a> ·
-              <a href="#" class="link-secondary">Terms</a> ·
-              <a href="#" class="link-secondary">Contact</a>
-            </div>
-            <div class="text-muted small mt-1">
-              ©2025 JU YEON SEO · Images from Unsplash
-            </div>
-          </div>
-        </div>
-      </div>
-    </footer>
+    {% endblock %}
   </body>
 </html>

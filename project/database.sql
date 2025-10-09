@@ -6,7 +6,13 @@ DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS order_items;
 DROP TABLE IF EXISTS orders;
 DROP TABLE IF EXISTS cart_items;
-DROP TABLE IF EXISTS carts;
+DROP TABLE IF EXISTS cart; File "C:\Users\Yi Ting\AppData\Local\Programs\Python\Python313\Lib\site-packages\MySQLdb\cursors.py", line 330, in _query  
+    db.query(q)
+    ~~~~~~~~^^^
+  File "C:\Users\Yi Ting\AppData\Local\Programs\Python\Python313\Lib\site-packages\MySQLdb\connections.py", line 280, in query
+    _mysql.connection.query(self, query)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+MySQLdb.ProgrammingError: (1064, "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'Personal use only' at line 3")
 DROP TABLE IF EXISTS image_license;
 DROP TABLE IF EXISTS image_category;
 DROP TABLE IF EXISTS licenses;
@@ -37,7 +43,7 @@ CREATE TABLE events (
 );
 
 -- IMAGES (event_id is NOT NULL, and FK uses ON DELETE RESTRICT)
-CREATE TABLE images (
+CREATE TABLE image (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   title VARCHAR(255) NOT NULL,
   description TEXT,
@@ -51,8 +57,8 @@ CREATE TABLE images (
   FOREIGN KEY (uploader_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
-CREATE INDEX idx_images_event_id ON images(event_id);
-CREATE INDEX idx_images_uploader_id ON images(uploader_id);
+CREATE INDEX idx_image_event_id ON image(event_id);
+CREATE INDEX idx_image_uploader_id ON image(uploader_id);
 
 -- CATEGORIES
 CREATE TABLE categories (
@@ -66,7 +72,7 @@ CREATE TABLE image_category (
   category_id INT,
   added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (image_id, category_id),
-  FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE,
+  FOREIGN KEY (image_id) REFERENCES image(id) ON DELETE CASCADE,
   FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_image_category_image_id ON image_category(image_id);
@@ -85,32 +91,32 @@ CREATE TABLE image_license (
   license_id INT,
   price_override DECIMAL(10,2),
   PRIMARY KEY (image_id, license_id),
-  FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE,
+  FOREIGN KEY (image_id) REFERENCES image(id) ON DELETE CASCADE,
   FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_image_license_image_id ON image_license(image_id);
 CREATE INDEX idx_image_license_license_id ON image_license(license_id);
 
 -- CARTS 
-CREATE TABLE carts (
+CREATE TABLE cart (  <!--in mysql, name of this table is called "cart"-->
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   user_id INT UNIQUE NOT NULL,
   created_at DATETIME,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-CREATE INDEX idx_carts_user_id ON carts(user_id);
+CREATE INDEX idx_cart_user_id ON cart(user_id);
 
 -- CART ITEMS
-CREATE TABLE cart_items (
+CREATE TABLE cartitem (
   cart_id INT NOT NULL,
   image_id INT NOT NULL,
   added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (cart_id, image_id),
-  FOREIGN KEY (cart_id) REFERENCES carts(id) ON DELETE CASCADE,
-  FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE
+  FOREIGN KEY (cart_id) REFERENCES cart(id) ON DELETE CASCADE,
+  FOREIGN KEY (image_id) REFERENCES image(id) ON DELETE CASCADE
 );
-CREATE INDEX idx_cart_items_cart_id ON cart_items(cart_id);
-CREATE INDEX idx_cart_items_image_id ON cart_items(image_id);
+CREATE INDEX idx_cartitem_cart_id ON cartitem(cart_id);
+CREATE INDEX idx_cartitem_image_id ON cartitem(image_id);
 
 -- ORDERS
 CREATE TABLE orders (
@@ -133,7 +139,7 @@ CREATE TABLE order_items (
   CONSTRAINT fk_order_items_order
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
   CONSTRAINT fk_order_items_image
-    FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE RESTRICT,
+    FOREIGN KEY (image_id) REFERENCES image(id) ON DELETE RESTRICT,
   CONSTRAINT fk_order_items_license
     FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE RESTRICT,
   UNIQUE KEY uq_order_item_unique (order_id, image_id, license_id),
@@ -177,12 +183,12 @@ INSERT INTO categories (id, name) VALUES
 
 -- LICENSES
 INSERT INTO licenses (id, type, terms) VALUES
-(1, 'non-commercial', 'Personal use only; no redistribution.'),
+(1, 'non-commercial', 'Personal use only- no redistribution.'),
 (2, 'commercial', 'Commercial use allowed with attribution.'),
 (3, 'editorial', 'Editorial use in news and blogs only.');
 
 -- IMAGES
-INSERT INTO images (id, title, description, resolution, format, uploaded_at, price, event_id, uploader_id) VALUES
+INSERT INTO image (id, title, description, resolution, format, uploaded_at, price, event_id, uploader_id) VALUES
 (1, 'River Sunset', 'Sunset over Brisbane River', '4000x2667', 'jpg', '2025-09-01', 9.99, 1, 3),
 (2, 'City Skyline', 'Brisbane skyline at blue hour', '4096x2731', 'jpg', '2025-09-01', 12.0, 1, 3),
 (3, 'Festival Crowd', 'Crowd enjoying live music', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4),
@@ -210,11 +216,11 @@ INSERT INTO image_license (image_id, license_id) VALUES
 (10,2),(11,1),(12,2),(13,3),(14,1),(15,2);
 
 -- CARTS
-INSERT INTO carts (id, user_id, created_at) VALUES
+INSERT INTO cart (id, user_id, created_at) VALUES
 (1,5,'2025-09-20'), (2,6,'2025-09-22');
 
 -- CART ITEMS
-INSERT INTO cart_items (cart_id, image_id) VALUES
+INSERT INTO cartitem (cart_id, image_id) VALUES
 (1,1),(1,3),(2,10);
 
 -- ORDERS
