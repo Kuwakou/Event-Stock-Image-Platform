@@ -7,7 +7,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR   = os.path.join(BASE_DIR, "static")
 
-mysql = MySQL()
+database = MySQL()
 
 def create_app():
     app = Flask(
@@ -24,10 +24,12 @@ def create_app():
     app.config['MYSQL_HOST'] = 'localhost'
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 
-    mysql.init_app(app)
+    database.init_app(app)
     bootstrap = Bootstrap5(app)
     
     from .views import bp as main_bp
-    app.register_blueprint(main_bp, url_prefix="")
+    app.register_blueprint(main_bp)
+    from .views import vendorBp as vendor_bp
+    app.register_blueprint(vendor_bp, url_prefix="/vendor")
 
     return app
