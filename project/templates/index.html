@@ -1,246 +1,64 @@
-{% extends "base.html" %} {% block title %}Index Page{% endblock %} {% block
-content %}
-<div class="container py-5">
+{% extends "base.html" %} {% block title %}Home{% endblock %} {% block content
+%}
+<div class="container-xxl py-4">
   <div class="row g-3">
-    <div
-      class="d-grid d-md-none gap-2"
-      style="
-        grid-template-columns: repeat(2, 1fr);
-        grid-auto-rows: minmax(120px, auto);
-      "
-    >
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_australia.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Australia image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_nature.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Nature image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_wallpapers.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Wallpaper image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_lifestyle.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Lifestyle image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_food.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Food image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_animals.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Animals image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_architecture.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Architecture image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_people.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="People image"
-          loading="lazy"
-        />
-      </div>
-    </div>
+    {% if items|length == 0 %}
+    <div class="col-12"><p class="text-muted mb-0">No items yet.</p></div>
+    {% endif %} {% for item in items %}
+      <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+        <div class="card h-100 rounded-4 shadow-sm hover-zoom">
+          <div class="ratio ratio-4x3">
+            <a href="{{ url_for('main.item_detail', id=item.id) }}"
+              class="d-block w-100 h-100" aria-label="Open {{ item.title }} details">
+              <img src="{{ url_for('static', filename=item.url) }}"
+                  class="w-100 h-100 object-fit-cover" alt="{{ item.title }}" loading="lazy">
+            </a>
+          </div>
 
-    <div
-      class="d-none d-md-grid d-lg-none gap-2"
-      style="
-        grid-template-columns: repeat(3, 1fr);
-        grid-auto-rows: minmax(160px, auto);
-      "
-    >
-      <div
-        class="rounded-4 overflow-hidden bg-white"
-        style="grid-column: 1 / span 2"
-      >
-        <img
-          src="{{ url_for('static', filename='img/category_australia.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Australia image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_nature.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Nature image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_wallpapers.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Wallpaper image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_lifestyle.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Lifestyle image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_food.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Food image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_animals.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Animals image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_architecture.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Architecture image"
-          loading="lazy"
-        />
-      </div>
-      <div class="rounded-4 overflow-hidden bg-white">
-        <img
-          src="{{ url_for('static', filename='img/category_people.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="People image"
-          loading="lazy"
-        />
-      </div>
-    </div>
+          <div class="card-body noclick">
+            <div class="d-flex align-items-center justify-content-between mb-1">
+              <h6 class="mb-0 me-2 text-truncate" title="{{ item.title }}">
+                {{ item.title or 'Untitled' }}
+              </h6>
 
-    <div
-      class="d-none d-lg-grid gap-2"
-      style="
-        grid-template-columns: 2fr 1fr 1fr 2fr;
-        grid-template-rows: repeat(4, minmax(100px, auto));
-        width: 100%;
-        margin-inline: auto;
-      "
-    >
-      <div
-        class="rounded-4 overflow-hidden bg-white"
-        style="grid-column: 1 / 3; grid-row: 1 / 2"
-      >
-        <img
-          src="{{ url_for('static', filename='img/category_australia.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Australia image"
-        />
+              {% set vendor_label = item.vendor_name or ('Vendor #' ~ item.uploader_id) %}
+              {% if session.get('role') == 'vendor' %}
+                <a class="badge badge-link vendor-badge"
+                  href="{{ url_for('vendor.gallery', vendor_id=item.uploader_id) }}"
+                  aria-label="Open {{ vendor_label }} gallery">
+                  {{ vendor_label }}
+                </a>
+              {% else %}
+                <span class="badge badge-link rounded-pill disabled vendor-badge">
+                  {{ vendor_label }}
+                </span>
+              {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-between small text-muted">
+              <span>${{ '%.2f'|format(item.price or 0) }}</span>
+              <span>{{ item.resolution or '-' }}</span>
+            </div>
+            <div class="small text-muted mt-1">
+              {% if item.uploaded_at and item.uploaded_at.__class__.__name__ in ['date','datetime'] %}
+                {{ item.uploaded_at.strftime('%Y-%m-%d') }}
+              {% else %}
+                {{ item.uploaded_at or '-' }}
+              {% endif %}
+            </div>
+
+            <div class="d-flex flex-wrap gap-1 mt-2">
+              {% if item.event_name %}<span class="badge badge-event">{{ item.event_name }}</span>{% endif %}
+              {% if item.categories is defined and item.categories %}
+                {% for c in item.categories %}<span class="badge badge-category">#{{ c.capitalize() }}</span>{% endfor %}
+              {% endif %}
+            </div>
+          </div>
+        </div>
       </div>
-      <div
-        class="rounded-4 overflow-hidden bg-white"
-        style="grid-column: 3 / 5; grid-row: 1 / 2"
-      >
-        <img
-          src="{{ url_for('static', filename='img/category_nature.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Nature image"
-        />
+      {% endfor %}
       </div>
-      <div
-        class="rounded-4 overflow-hidden bg-white"
-        style="grid-column: 1 / 2; grid-row: 2 / 4"
-      >
-        <img
-          src="{{ url_for('static', filename='img/category_wallpapers.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Wallpaper image"
-        />
-      </div>
-      <div
-        class="rounded-4 overflow-hidden bg-white"
-        style="grid-column: 2 / 4; grid-row: 2 / 3"
-      >
-        <img
-          src="{{ url_for('static', filename='img/category_lifestyle.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Lifestyle image"
-        />
-      </div>
-      <div
-        class="rounded-4 overflow-hidden bg-white"
-        style="grid-column: 2 / 4; grid-row: 3 / 4"
-      >
-        <img
-          src="{{ url_for('static', filename='img/category_food.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Food image"
-        />
-      </div>
-      <div
-        class="rounded-4 overflow-hidden bg-white"
-        style="grid-column: 4 / 5; grid-row: 2 / 4"
-      >
-        <img
-          src="{{ url_for('static', filename='img/category_animals.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Animals image"
-        />
-      </div>
-      <div
-        class="rounded-4 overflow-hidden bg-white"
-        style="grid-column: 1 / span 2; grid-row: 4 / span 1"
-      >
-        <img
-          src="{{ url_for('static', filename='img/category_architecture.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="Architecture image"
-        />
-      </div>
-      <div
-        class="rounded-4 overflow-hidden bg-white"
-        style="grid-column: 3 / 5; grid-row: 4 / 5"
-      >
-        <img
-          src="{{ url_for('static', filename='img/category_people.jpg') }}"
-          class="w-100 h-100 object-fit-cover"
-          alt="People image"
-        />
-      </div>
+      {% endblock %}
     </div>
   </div>
 </div>
-{% endblock %}
