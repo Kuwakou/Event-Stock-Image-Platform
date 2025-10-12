@@ -1,9 +1,8 @@
-# project/vendor.py
 import os, uuid, datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session, abort
 from werkzeug.utils import secure_filename
 from project import database
-from .forms import VendorUploadFormDB
+from .forms import VendorUploadFormDB, VendorEditFormDB
 
 bp = Blueprint('vendor', __name__, url_prefix='/vendor')
 ALLOWED = {'jpg','jpeg','png','webp','gif'}
@@ -16,14 +15,108 @@ def _current_user_id():
 
 def _save_to_uploads(fs) -> str:
     fn = secure_filename(fs.filename or '')
-    if '.' not in fn: raise ValueError('Invalid filename')
+    if '.' not in fn:
+        raise ValueError('Invalid filename')
     ext = fn.rsplit('.', 1)[1].lower()
-    if ext not in ALLOWED: raise ValueError('Unsupported file type')
+    if ext not in ALLOWED:
+        raise ValueError('Unsupported file type')
     new_name = f"{uuid.uuid4().hex}.{ext}"
+
     folder = current_app.config['UPLOAD_FOLDER']
     os.makedirs(folder, exist_ok=True)
     fs.save(os.path.join(folder, new_name))
-    return new_name
+
+    # 템플릿에선 url_for('static', filename=img.url) 로 렌더 → 'uploads/...' 만 저장
+    return f"uploads/{new_name}"
+
+
+def _get_image_or_403(image_id: int, owner_id: int):
+    cur = database.connection.cursor()
+    cur.execute("SELECT * FROM images WHERE id=%s", (image_id,))
+    row = cur.fetchone()
+    cur.close()
+    if not row:
+        abort(404)
+    if int(row['uploader_id']) != int(owner_id):
+        abort(403)
+    return row
+
+
+@bp.route('/edit/<int:image_id>', methods=['GET', 'POST'])
+def edit(image_id):
+    uid = _current_user_id()
+    img = _get_image_or_403(image_id, uid)
+
+    form = VendorEditFormDB()
+    cur = database.connection.cursor()
+    try:
+        cur.execute("SELECT id, name FROM events ORDER BY name")
+        evs = cur.fetchall()
+        form.event_id.choices = [(e['id'], e['name']) for e in evs] if evs else [(1, 'General')]
+    except Exception:
+        form.event_id.choices = [(1, 'General')]
+
+    if request.method == 'GET':
+        form.title.data = img['title']
+        form.description.data = img.get('description') or ''
+        form.event_id.data = img['event_id']
+        form.resolution.data = img['resolution']
+        form.fmt.data = img['format']
+        form.price.data = img.get('price')
+
+    if form.validate_on_submit():
+        new_url = img['url']
+        if form.image.data:
+            new_url = _save_to_uploads(form.image.data)
+            if img['url'] and img['url'].startswith('uploads/'):
+                old = os.path.join(current_app.config['UPLOAD_FOLDER'], os.path.basename(img['url']))
+                if os.path.exists(old):
+                    os.remove(old)
+
+        cur.execute("""
+            UPDATE images
+               SET title=%s, description=%s, resolution=%s, format=%s,
+                   price=%s, event_id=%s, url=%s
+             WHERE id=%s
+        """, (
+            form.title.data.strip(),
+            form.description.data or '',
+            form.resolution.data,
+            form.fmt.data,
+            float(form.price.data) if form.price.data is not None else 0.0,
+            form.event_id.data,
+            new_url,
+            image_id
+        ))
+        database.connection.commit()
+        cur.close()
+        flash('Item updated.', 'success')
+        return redirect(url_for('vendor.management'))
+
+    cur.close()
+    return render_template('vendor_edit.html', form=form, image=img)
+
+@bp.post('/delete/<int:image_id>')
+def delete(image_id):
+    uid = _current_user_id()
+    img = _get_image_or_403(image_id, uid)
+
+    if img['url'] and img['url'].startswith('uploads/'):
+        path = os.path.join(current_app.config['UPLOAD_FOLDER'], os.path.basename(img['url']))
+        if os.path.exists(path):
+            os.remove(path)
+
+    cur = database.connection.cursor()
+    try:
+        cur.execute("DELETE FROM image_category WHERE image_id=%s", (image_id,))
+    except Exception:
+        pass
+    cur.execute("DELETE FROM images WHERE id=%s", (image_id,))
+    database.connection.commit()
+    cur.close()
+
+    flash('Item deleted.', 'success')
+    return redirect(url_for('vendor.management'))
 
 @bp.route('/management', methods=['GET', 'POST'])
 def management():
