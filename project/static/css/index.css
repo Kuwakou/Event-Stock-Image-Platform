@@ -27,11 +27,32 @@
     min-height: 420px;
   }
 }
-.dz-wrap:has(input[type="file"]:valid) .dz-ready {
-  display: block !important;
+.dz-wrap {
+  border-radius: 1rem;
+  overflow: hidden;
 }
-.dz-wrap:has(input[type="file"]:valid) .dz-border {
-  border-color: #198754 !important;
+.dz-wrap .dz-border {
+  transition: background-color 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease, transform 0.2s ease;
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+.dz-wrap:hover .dz-border,
+.dz-wrap:focus-within .dz-border {
+  background: #f8f9fa;
+}
+
+.dz-wrap:active .dz-border {
+  transform: translateY(0);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+}
+
+.dz-wrap .dz-border svg {
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+.dz-wrap:hover .dz-border svg {
+  opacity: 0.85;
 }
 
 .hover-zoom {
