@@ -1,10 +1,13 @@
 import os
 from flask import Flask, render_template
+from flask_mysqldb import MySQL
 
 # Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR   = os.path.join(BASE_DIR, "static")
+
+database = MySQL()
 
 def create_app():
     app = Flask(
@@ -12,11 +15,15 @@ def create_app():
         template_folder=TEMPLATE_DIR,
         static_folder=STATIC_DIR,
     )
-
-    @app.get("/")
-    def index():
-        return render_template("index.html")
     
+    app.config['MYSQL_HOST'] = 'localhost'
+    app.config['MYSQL_USER'] = 'root'
+    app.config['MYSQL_PASSWORD'] = 'adminpassword'
+    app.config['MYSQL_DB'] = 'IFN582'
+    app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
+    
+    database.init_app(app)
+
     from .views import bp as main_bp
     app.register_blueprint(main_bp)
     from .vendor import bp as vendor_bp

@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, abort
 from project.models import Image
+from project import database
 
 bp = Blueprint('main', __name__)
 
