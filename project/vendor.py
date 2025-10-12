@@ -1,5 +1,4 @@
 from flask import Blueprint, render_template
-from project import database
 
 bp = Blueprint('vendor', __name__)
 
