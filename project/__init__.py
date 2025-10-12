@@ -1,6 +1,7 @@
 import os
-from flask import Flask, render_template
+from flask import Flask, session
 from flask_mysqldb import MySQL
+from flask_wtf.csrf import CSRFProtect
 
 # Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -8,6 +9,13 @@ TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR   = os.path.join(BASE_DIR, "static")
 
 database = MySQL()
+csrf = CSRFProtect()
+
+def _fetch_categories():
+    cur = database.connection.cursor()
+    cur.execute("SELECT * FROM categories ORDER BY name")
+    categories = [row['name'] for row in cur.fetchall()]
+    return categories
 
 def create_app():
     app = Flask(
@@ -16,13 +24,31 @@ def create_app():
         static_folder=STATIC_DIR,
     )
     
-    app.config['MYSQL_HOST'] = 'localhost'
-    app.config['MYSQL_USER'] = 'root'
-    app.config['MYSQL_PASSWORD'] = 'adminpassword'
-    app.config['MYSQL_DB'] = 'IFN582'
-    app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
+    app.config.update(
+        SECRET_KEY="dev-secret-change-me",
+        MYSQL_HOST="localhost",
+        MYSQL_USER="root",
+        MYSQL_PASSWORD="adminpassword",
+        MYSQL_DB="IFN582",
+        MYSQL_CURSORCLASS="DictCursor",
+        MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+        UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
+        DEBUG_FAKE_USER_ID=4,
+    )
     
     database.init_app(app)
+    csrf.init_app(app)
+    
+    @app.context_processor
+    def inject_categories():
+        return dict(categories=_fetch_categories())
+    
+    @app.before_request
+    def _inject_fake_user():
+        fake_id = app.config.get("DEBUG_FAKE_USER_ID")
+        if fake_id is not None:
+            session["user_id"] = int(fake_id)
+
 
     from .views import bp as main_bp
     app.register_blueprint(main_bp)
