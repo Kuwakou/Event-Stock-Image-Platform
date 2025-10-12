@@ -21,3 +21,84 @@
   gap: 0.5rem;
   z-index: 1;
 }
+
+@media (min-width: 1200px) {
+  .dz-minh {
+    min-height: 420px;
+  }
+}
+.dz-wrap:has(input[type="file"]:valid) .dz-ready {
+  display: block !important;
+}
+.dz-wrap:has(input[type="file"]:valid) .dz-border {
+  border-color: #198754 !important;
+}
+
+.hover-zoom {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.hover-zoom:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.hover-zoom .ratio {
+  overflow: hidden;
+  border-top-left-radius: 0.75rem;
+  border-top-right-radius: 0.75rem;
+}
+.hover-zoom img {
+  transition: transform 0.35s ease, filter 0.35s ease;
+  will-change: transform;
+}
+.hover-zoom:hover img {
+  transform: scale(1.06);
+  filter: brightness(0.95);
+}
+
+.pagination .page-item.active .page-link {
+  background-color: #000;
+  border-color: #000;
+  color: #fff;
+}
+.pagination .page-link:hover,
+.pagination .page-link:focus {
+  color: #000;
+}
+
+.badge-link {
+  background-color: rgba(0, 0, 0, 0.9);
+  color: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease,
+    transform 0.08s ease;
+  text-decoration: none;
+}
+.badge-link:hover,
+.badge-link:focus {
+  background-color: rgba(0, 0, 0, 0.7);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  text-decoration: none;
+}
+.badge-link:active {
+  transform: translateY(1px);
+}
+.badge-link.disabled {
+  cursor: default;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.badge-event {
+  color: #000;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  font-weight: 550;
+}
+
+.badge-category {
+  background: #e9ecef;
+  color: #6c757d;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  font-weight: 500;
+}
