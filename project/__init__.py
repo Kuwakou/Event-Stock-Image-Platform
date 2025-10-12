@@ -23,13 +23,13 @@ def create_app():
     app.config['MYSQL_DB'] = 'IFN582'
     app.config['MYSQL_HOST'] = 'localhost'
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
-
+    
     database.init_app(app)
     bootstrap = Bootstrap5(app)
     
     from .views import bp as main_bp
     app.register_blueprint(main_bp)
-    from .views import vendorBp as vendor_bp
+    from .vendor import bp as vendor_bp
     app.register_blueprint(vendor_bp, url_prefix="/vendor")
 
     return app
