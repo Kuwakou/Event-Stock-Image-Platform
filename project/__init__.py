@@ -35,7 +35,7 @@ def create_app():
         UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
         DEBUG_FAKE_USER_ID=4,
     )
-    
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
     database.init_app(app)
     csrf.init_app(app)
     
