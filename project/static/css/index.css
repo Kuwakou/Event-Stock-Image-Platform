@@ -37,6 +37,12 @@
   border-radius: inherit;
   overflow: hidden;
 }
+.dz-wrap:has(input[type="file"]:valid) .dz-ready {
+  display: block !important;
+}
+.dz-wrap:has(input[type="file"]:valid) .dz-border {
+  border-color: #198754 !important;
+}
 
 .dz-wrap:hover .dz-border,
 .dz-wrap:focus-within .dz-border {
