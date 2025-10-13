@@ -3,9 +3,60 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from werkzeug.utils import secure_filename
 from project import database
 from .forms import VendorUploadFormDB, VendorEditFormDB
+import re
+from MySQLdb import IntegrityError
 
 bp = Blueprint('vendor', __name__, url_prefix='/vendor')
 ALLOWED = {'jpg','jpeg','png','webp','gif'}
+UUID_RE = re.compile(r"^[0-9a-f]{32}\.[a-z0-9]+$")
+UPLOAD_SUBDIR = "uploads"
+
+def _is_user_upload(url: str) -> bool:
+    return bool(url) and url.lstrip("/").startswith(f"{UPLOAD_SUBDIR}/")
+
+def _abs_static_path(relpath: str) -> str:
+    safe = (relpath or "").lstrip("/")
+    return os.path.join(current_app.static_folder, safe)
+
+def _delete_file_if_unreferenced(url: str) -> bool:
+    if not _is_user_upload(url):
+        return False
+
+    cur = database.connection.cursor()
+    cur.execute("SELECT COUNT(*) AS c FROM images WHERE url=%s", (url,))
+    still = cur.fetchone()["c"]
+    cur.close()
+    if still > 0:
+        return False
+
+    path = _abs_static_path(url)
+    uploads_root = os.path.join(current_app.static_folder, UPLOAD_SUBDIR)
+    try:
+        if os.path.commonpath([os.path.realpath(path), os.path.realpath(uploads_root)]) != os.path.realpath(uploads_root):
+            return False
+    except Exception:
+        return False
+
+    if os.path.exists(path):
+        try:
+            os.remove(path)
+            return True
+        except Exception:
+            return False
+    return False
+
+def _remove_uploaded_file(url: str):
+    if not url:
+        return
+    try:
+        folder = current_app.config['UPLOAD_FOLDER']
+        path = os.path.join(folder, os.path.basename(url))
+        if os.path.commonpath([folder, os.path.abspath(path)]) != os.path.abspath(folder):
+            return
+        if os.path.exists(path):
+            os.remove(path)
+    except Exception as e:
+        current_app.logger.warning(f"Failed to remove file {url}: {e}")
 
 def _current_user_id():
     uid = session.get('user_id')
@@ -15,18 +66,15 @@ def _current_user_id():
 
 def _save_to_uploads(fs) -> str:
     fn = secure_filename(fs.filename or '')
-    if '.' not in fn:
-        raise ValueError('Invalid filename')
+    if '.' not in fn: raise ValueError('Invalid filename')
     ext = fn.rsplit('.', 1)[1].lower()
-    if ext not in ALLOWED:
-        raise ValueError('Unsupported file type')
-    new_name = f"{uuid.uuid4().hex}.{ext}"
+    if ext not in ALLOWED: raise ValueError('Unsupported file type')
 
+    new_name = f"{uuid.uuid4().hex}.{ext}"
     folder = current_app.config['UPLOAD_FOLDER']
     os.makedirs(folder, exist_ok=True)
     fs.save(os.path.join(folder, new_name))
 
-    # 템플릿에선 url_for('static', filename=img.url) 로 렌더 → 'uploads/...' 만 저장
     return f"uploads/{new_name}"
 
 
@@ -41,8 +89,7 @@ def _get_image_or_403(image_id: int, owner_id: int):
         abort(403)
     return row
 
-
-@bp.route('/edit/<int:image_id>', methods=['GET', 'POST'])
+@bp.route('/edit/<int:image_id>', methods=['GET','POST'])
 def edit(image_id):
     uid = _current_user_id()
     img = _get_image_or_403(image_id, uid)
@@ -50,78 +97,88 @@ def edit(image_id):
     form = VendorEditFormDB()
     cur = database.connection.cursor()
     try:
-        cur.execute("SELECT id, name FROM events ORDER BY name")
-        evs = cur.fetchall()
-        form.event_id.choices = [(e['id'], e['name']) for e in evs] if evs else [(1, 'General')]
-    except Exception:
-        form.event_id.choices = [(1, 'General')]
+        try:
+            cur.execute("SELECT id, name FROM events ORDER BY name")
+            evs = cur.fetchall()
+            form.event_id.choices = [(e['id'], e['name']) for e in evs] if evs else [(1,'General')]
+        except Exception:
+            form.event_id.choices = [(1,'General')]
 
-    if request.method == 'GET':
-        form.title.data = img['title']
-        form.description.data = img.get('description') or ''
-        form.event_id.data = img['event_id']
-        form.resolution.data = img['resolution']
-        form.fmt.data = img['format']
-        form.price.data = img.get('price')
+        if request.method == 'GET':
+            form.title.data       = img['title']
+            form.description.data = img.get('description') or ''
+            form.event_id.data    = img['event_id']
+            form.resolution.data  = img['resolution']
+            form.fmt.data         = img['format']
+            form.price.data       = img.get('price')
 
-    if form.validate_on_submit():
-        new_url = img['url']
-        if form.image.data:
-            new_url = _save_to_uploads(form.image.data)
-            if img['url'] and img['url'].startswith('uploads/'):
-                old = os.path.join(current_app.config['UPLOAD_FOLDER'], os.path.basename(img['url']))
-                if os.path.exists(old):
-                    os.remove(old)
+        if form.validate_on_submit():
+            new_url = img['url']
+            if form.image.data:
+                new_url = _save_to_uploads(form.image.data)
+                _remove_uploaded_file(img['url'])
 
-        cur.execute("""
-            UPDATE images
-               SET title=%s, description=%s, resolution=%s, format=%s,
-                   price=%s, event_id=%s, url=%s
-             WHERE id=%s
-        """, (
-            form.title.data.strip(),
-            form.description.data or '',
-            form.resolution.data,
-            form.fmt.data,
-            float(form.price.data) if form.price.data is not None else 0.0,
-            form.event_id.data,
-            new_url,
-            image_id
-        ))
-        database.connection.commit()
+            try:
+                cur.execute("""
+                    UPDATE images
+                       SET title=%s,
+                           description=%s,
+                           resolution=%s,
+                           format=%s,
+                           price=%s,
+                           event_id=%s,
+                           url=%s
+                     WHERE id=%s
+                """, (
+                    (form.title.data or '').strip(),
+                    (form.description.data or '').strip() or None,
+                    form.resolution.data,
+                    form.fmt.data,
+                    float(form.price.data) if form.price.data is not None else 0.0,
+                    form.event_id.data,
+                    new_url,
+                    image_id
+                ))
+                database.connection.commit()
+                flash('Image updated.', 'success')
+                return redirect(url_for('vendor.management'))
+            except IntegrityError:
+                database.connection.rollback()
+                flash('Save failed due to invalid data. Please check required fields.', 'danger')
+            except Exception as e:
+                database.connection.rollback()
+                current_app.logger.exception(e)
+                flash('Unexpected error while saving. Please try again.', 'danger')
+
+        elif request.method == 'POST':
+            for _, errs in form.errors.items():
+                for msg in errs:
+                    flash(msg, 'danger')
+
+        return render_template('vendor_edit.html', form=form, image=img)
+
+    finally:
         cur.close()
-        flash('Item updated.', 'success')
-        return redirect(url_for('vendor.management'))
-
-    cur.close()
-    return render_template('vendor_edit.html', form=form, image=img)
 
 @bp.post('/delete/<int:image_id>')
 def delete(image_id):
     uid = _current_user_id()
     img = _get_image_or_403(image_id, uid)
 
-    if img['url'] and img['url'].startswith('uploads/'):
-        path = os.path.join(current_app.config['UPLOAD_FOLDER'], os.path.basename(img['url']))
-        if os.path.exists(path):
-            os.remove(path)
-
     cur = database.connection.cursor()
-    try:
-        cur.execute("DELETE FROM image_category WHERE image_id=%s", (image_id,))
-    except Exception:
-        pass
     cur.execute("DELETE FROM images WHERE id=%s", (image_id,))
     database.connection.commit()
     cur.close()
 
-    flash('Item deleted.', 'success')
+    _remove_uploaded_file(img['url'])
+    flash('Image deleted.', 'success')
     return redirect(url_for('vendor.management'))
 
 @bp.route('/management', methods=['GET', 'POST'])
 def management():
     form = VendorUploadFormDB()
     cur = database.connection.cursor()
+
     try:
         cur.execute("SELECT id, name FROM events ORDER BY name")
         events = cur.fetchall()
@@ -131,35 +188,39 @@ def management():
 
     uid = _current_user_id()
 
-    if form.validate_on_submit():
-        try:
-            filename_only = _save_to_uploads(form.image.data)
-        except Exception as e:
-            flash(str(e), 'danger')
-            return redirect(url_for('vendor.management'))
-
-        uploaded_at = datetime.date.today()
-        price_val = float(form.price.data) if form.price.data is not None else 0.0
-
-        cur.execute(
-            """INSERT INTO images
-               (title, description, resolution, format, uploaded_at, price, event_id, uploader_id, url)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-            (
-                form.title.data.strip(),
-                form.description.data or "",
-                form.resolution.data,
-                form.fmt.data,
-                uploaded_at,
-                price_val,
-                form.event_id.data,
-                uid,
-                filename_only
-            )
-        )
-        database.connection.commit()
-        flash("Image uploaded!", "success")
-        return redirect(url_for('vendor.management'))
+    if request.method == 'POST':
+        if not form.validate_on_submit():
+            for _, errs in form.errors.items():
+                for msg in errs:
+                    flash(msg, 'danger')
+        else:
+            try:
+                filename_only = _save_to_uploads(form.image.data)
+            except Exception as e:
+                flash(str(e), 'danger')
+            else:
+                uploaded_at = datetime.date.today()
+                price_val = float(form.price.data) if form.price.data is not None else 0.0
+                cur.execute(
+                    """INSERT INTO images
+                       (title, description, resolution, format, uploaded_at, price, event_id, uploader_id, url)
+                       VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                    (
+                        form.title.data.strip(),
+                        form.description.data or "",
+                        form.resolution.data,
+                        form.fmt.data,
+                        uploaded_at,
+                        price_val,
+                        form.event_id.data,
+                        uid,
+                        filename_only
+                    )
+                )
+                database.connection.commit()
+                cur.close()
+                flash("Image uploaded!", "success")
+                return redirect(url_for('vendor.management'))
 
     cur.execute(
         "SELECT * FROM images WHERE uploader_id=%s ORDER BY uploaded_at DESC, id DESC",
@@ -167,7 +228,6 @@ def management():
     )
     images = cur.fetchall()
     cur.close()
-
     return render_template('vendor_management.html', form=form, images=images)
 
 @bp.get('/gallery')

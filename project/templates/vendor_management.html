@@ -85,8 +85,11 @@
             <div class="row g-3">
               <div class="col-12">
                 <label class="form-label fw-semibold">Title</label>
-                {{ form.title(class="form-control", placeholder="Image title")
-                }}
+                {% if form.title.errors %} {{ form.title(class="form-control
+                is-invalid", placeholder="Image title", autofocus=True) }}
+                <div class="invalid-feedback">{{ form.title.errors[0] }}</div>
+                {% else %} {{ form.title(class="form-control",
+                placeholder="Image title") }} {% endif %}
               </div>
               <div class="col-12">
                 <label class="form-label fw-semibold">Description</label>

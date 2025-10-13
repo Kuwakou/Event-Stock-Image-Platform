@@ -1,8 +1,8 @@
-{% extends "base.html" %} {% block title %}Edit Item{% endblock %} {% block
+{% extends "base.html" %} {% block title %}Edit Image{% endblock %} {% block
 content %}
 <div class="container py-4">
-  <h2 class="h5 mb-3">Edit item</h2>
-  <form method="POST" enctype="multipart/form-data" class="row g-3" novalidate>
+  <h2 class="h5 mb-3">Edit image</h2>
+  <form method="POST" enctype="multipart/form-data" class="row g-3">
     {{ form.csrf_token }}
     <div class="col-12 col-md-4">
       <div class="rounded-4 border p-3">
@@ -14,7 +14,7 @@ content %}
           />
         </div>
         <label class="form-label fw-semibold">Replace image (optional)</label>
-        {{ form.image(class="form-control") }}
+        {{ form.image(class="form-control", accept='image/*') }}
       </div>
     </div>
     <div class="col-12 col-md-8">
