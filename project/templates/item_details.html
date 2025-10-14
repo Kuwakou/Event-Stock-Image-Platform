@@ -16,10 +16,11 @@
     <title>Item Detail Page</title>
   </head>
   <body>
+    <!-- Header -->
     <header class="sticky-top border-bottom py-2 bg-white">
       <nav class="navbar navbar-expand-lg">
         <div class="container-fluid align-items-center gap-2">
-          <a href="index.html" class="navbar-brand fw-semibold">LOGO</a>
+          <a href="{{ url_for('main.index') }}" class="navbar-brand fw-semibold">LOGO</a>
           <form class="search-wrap flex-grow-1 my-0 px-lg-3" role="search">
             <div class="input-group">
               <input
@@ -37,23 +38,24 @@
             </div>
           </form>
           <div class="d-none d-lg-flex align-items-center gap-2 ms-auto">
-            <a class="btn" href="index.html" aria-label="Vendor gallery">
+            <a class="btn" href="{{ url_for('main.index') }}" aria-label="Vendor gallery">
               <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-images" viewBox="0 0 16 16">
                 <path d="M4.502 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"/>
                 <path d="M14.002 13a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2V5A2 2 0 0 1 2 3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-1.998 2M14 2H4a1 1 0 0 0-1 1h9.002a2 2 0 0 1 2 2v7A1 1 0 0 0 15 11V3a1 1 0 0 0-1-1M2.002 4a1 1 0 0 0-1 1v8l2.646-2.354a.5.5 0 0 1 .63-.062l2.66 1.773 3.71-3.71a.5.5 0 0 1 .577-.094l1.777 1.947V5a1 1 0 0 0-1-1z"/>
               </svg>
             </a>
-            <a class="btn" href="index.html" aria-label="Checkout">
+            <a class="btn" href="{{ url_for('main.index') }}" aria-label="Checkout">
               <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" class="bi bi-bag-heart" viewBox="0 0 16 16">
                 <path fill-rule="evenodd" d="M10.5 3.5a2.5 2.5 0 0 0-5 0V4h5zm1 0V4H15v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4h3.5v-.5a3.5 3.5 0 1 1 7 0M14 14V5H2v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1M8 7.993c1.664-1.711 5.825 1.283 0 5.132-5.825-3.85-1.664-6.843 0-5.132"/>
               </svg>
             </a>
-            <a class="btn btn-outline-dark flex-shrink-0" href="index.html">Sign in</a>
+            <a class="btn btn-outline-dark flex-shrink-0" href="{{ url_for('main.index') }}">Sign in</a>
           </div>
         </div>
       </nav>
     </header>
 
+    <!-- Filter Bar -->
     <main>
       <div class="container-fluid bg-body-secondary py-2">
         <div class="d-flex flex-wrap align-items-center gap-2 w-100 justify-content-start justify-content-lg-center">
@@ -73,11 +75,8 @@
       <!-- Item Detail -->
       <div class="container-fluid py-3">
         <div class="gallery-item">
-          {% if item.file_name %}
-            <img src="{{ url_for('static', filename='img/' ~ item.file_name) }}" 
-                 alt="{{ item.title | default('Image') }}" 
-                 class="img-fluid">
-          {% endif %}
+       <img src="{{ url_for('static', filename=item.url) }}"
+                  class="w-100 h-100 object-fit-cover" alt="{{ item.title }}" loading="lazy">
           <div class="gallery-badges mt-2">
             <span class="badge text-bg-dark border">by {{ item.author | default('Unknown') }}</span>
             <span class="badge text-bg-light text-dark">
@@ -136,6 +135,7 @@
       </div>
     </main>
 
+    <!-- Footer -->
     <footer class="bg-light border-top mt-5">
       <div class="container py-4">
         <div class="row gy-3">

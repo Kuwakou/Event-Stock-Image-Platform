@@ -26,7 +26,8 @@ def get_images():
         uploaded_at=row['uploaded_at'],
         price=row['price'],
         event_id=row['event_id'],
-        uploader_id=row['uploader_id']
+        uploader_id=row['uploader_id'],
+        url=row['url']
         )
         for row in rows
     ]

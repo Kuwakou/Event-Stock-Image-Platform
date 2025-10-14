@@ -13,6 +13,7 @@ class Image:
     price: Optional[float]
     event_id: Optional[int]
     uploader_id: Optional[int]
+    url: Optional[str]  
 
     # Add these new fields with defaults
     views: int = 0
