@@ -192,7 +192,7 @@ INSERT INTO images (id, title, description, resolution, format, uploaded_at, pri
 (1, 'Polar Bear', 'Polar Bear in Arctic', '4000x2667', 'jpg', '2025-09-01', 9.99, 2, 3, 'img/category_animals.jpg'),
 (2, 'White Building', 'Beautiful Architecture', '4096x2731', 'jpg', '2025-09-01', 12.0, 2, 3, 'img/category_architecture.jpg'),
 (3, 'Festival Crowd', 'Sydney Opera', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4, 'img/category_australia.jpg'),
-(4, 'Healthy Food', 'The picture of healthy food', '4032x2268', 'jpg', '2025-09-07', 10.0, 2, 4, 'img/category_foodl.jpg'),
+(4, 'Healthy Food', 'The picture of healthy food', '4032x2268', 'jpg', '2025-09-07', 10.0, 2, 4, 'img/category_food.jpg'),
 (5, 'Planets', 'The corner in the house', '4000x2667', 'jpg', '2025-08-12', 8.5, 2, 3, 'img/category_lifestyle.jpg'),
 (6, 'Blue Mountain', 'The great mountain view', '4000x2667', 'jpg', '2025-08-10', 7.5, 1, 3, 'img/category_nature.jpg'),
 (7, 'People', 'The crowd of people', '4096x2731', 'jpg', '2025-08-10', 9.0, 2, 4, 'img/category_people.jpg'),
