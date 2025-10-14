@@ -3,6 +3,7 @@ import os
 from flask import Flask, session
 from flask_mysqldb import MySQL
 from flask_wtf.csrf import CSRFProtect
+from flask_bootstrap import Bootstrap5
 
 # Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -20,8 +21,7 @@ def _fetch_categories():
 
 # create extension without binding to an app yet
 bootstrap = Bootstrap5()
-database = None
-
+database = MySQL()
 
 def create_app():
     app = Flask(
