@@ -78,7 +78,7 @@ def _save_to_uploads(fs) -> str:
     return f"uploads/{new_name}"
 
 
-def _get_image_or_403(image_id: int, owner_id: int):
+def _get_image(image_id: int, owner_id: int):
     cur = database.connection.cursor()
     cur.execute("SELECT * FROM images WHERE id=%s", (image_id,))
     row = cur.fetchone()
@@ -92,7 +92,7 @@ def _get_image_or_403(image_id: int, owner_id: int):
 @bp.route('/edit/<int:image_id>', methods=['GET','POST'])
 def edit(image_id):
     uid = _current_user_id()
-    img = _get_image_or_403(image_id, uid)
+    img = _get_image(image_id, uid)
 
     form = VendorEditFormDB()
     cur = database.connection.cursor()

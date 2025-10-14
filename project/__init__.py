@@ -3,6 +3,7 @@ import os
 from flask import Flask, session
 from flask_mysqldb import MySQL
 from flask_wtf.csrf import CSRFProtect
+from flask_bootstrap import Bootstrap5
 
 # Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -11,17 +12,13 @@ STATIC_DIR   = os.path.join(BASE_DIR, "static")
 
 database = MySQL()
 csrf = CSRFProtect()
+bootstrap = Bootstrap5()
 
 def _fetch_categories():
     cur = database.connection.cursor()
     cur.execute("SELECT * FROM categories ORDER BY name")
     categories = [row['name'] for row in cur.fetchall()]
     return categories
-
-# create extension without binding to an app yet
-bootstrap = Bootstrap5()
-database = None
-
 
 def create_app():
     app = Flask(
@@ -31,7 +28,7 @@ def create_app():
     )
     
     app.config.update(
-        SECRET_KEY="dev-secret-change-me",
+        SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
         MYSQL_PASSWORD="adminpassword",
