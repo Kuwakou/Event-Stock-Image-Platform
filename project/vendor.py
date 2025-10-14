@@ -163,7 +163,7 @@ def edit(image_id):
 @bp.post('/delete/<int:image_id>')
 def delete(image_id):
     uid = _current_user_id()
-    img = _get_image_or_403(image_id, uid)
+    img = _get_image(image_id, uid)
 
     cur = database.connection.cursor()
     cur.execute("DELETE FROM images WHERE id=%s", (image_id,))
@@ -240,8 +240,9 @@ def gallery(vendor_id):
     cur = database.connection.cursor()
 
     try:
-        cur.execute("SELECT id, name FROM users WHERE id=%s AND role='vendor'", (vendor_id,))
-        vendor = cur.fetchone()
+        cur.execute("SELECT id, firstname, surname FROM users WHERE id=%s AND role='vendor'", (vendor_id,))
+        vendor_data = cur.fetchone()
+        vendor = {name: vendor_data['firstname'] + ' ' + vendor_data['surname'] for name in ('id', 'name')}
     except Exception:
         vendor = None
     if not vendor:

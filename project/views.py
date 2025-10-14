@@ -118,9 +118,19 @@ def index():
 
 @bp.route('/item_details/<int:id>')
 def item_detail(id):
-    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)  # ✅ Fix here
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cursor.execute('SELECT * FROM images WHERE id = %s', (id,))
     row = cursor.fetchone()
+    cursor.execute('SELECT firstname, surname FROM users WHERE id = %s', (row['uploader_id'],))
+    vendor_row = cursor.fetchone()
+    vendor = f"{vendor_row['firstname']} {vendor_row['surname']}"
+    cursor.execute("""SELECT c.name
+        FROM image_category AS ic
+        JOIN categories     AS c ON c.id = ic.category_id
+        WHERE ic.image_id = %s
+        ORDER BY c.name;
+        """, (id,))
+    categories = cursor.fetchall()
     cursor.close()
 
     if row is None:
@@ -128,18 +138,21 @@ def item_detail(id):
 
     image = Image(
         id=row['id'],
+        vendor=vendor,
         title=row['title'],
         description=row['description'],
+        categories=categories,
         resolution=row['resolution'],
         format=row['format'],
         file_name=f"{row['id']}.{row['format']}" if row['format'] else None,
         uploaded_at=row['uploaded_at'],
         price=row['price'],
         event_id=row['event_id'],
-        uploader_id=row['uploader_id'],
         url=row['url'],
         featured_in=row.get('featured_in') or [],
-        tags=row.get('tags') or []
+        tags=row.get('tags') or [],
+        views=row.get('views'),
+        downloads=row.get('downloads')
     )
 
     return render_template('item_details.html', item=image)
@@ -148,22 +161,15 @@ def item_detail(id):
 def register():
     form = RegisterForm()
     if request.method == 'POST':
-        print(1)
-        print(form.validate_on_submit())
         if form.validate_on_submit():
             form.password.data = sha256(
                 form.password.data.encode()).hexdigest()
             # Check if the user already exists
             user = check_for_user(form.username.data, form.password.data)
-            print(user)
             if user:
                 flash('User already exists', 'error')
                 return redirect(url_for('main.register'))
-
-            print(2)
             add_user(form)
-            print(3)
-
             flash('Registration successful!')
             return redirect(url_for('main.login'))
 
@@ -184,7 +190,6 @@ def login():
                 flash('Invalid username or password', 'error')
                 return redirect(url_for('main.login'))
 
-            # Store full user info in session
             session['user'] = {
                 'user_id': user.info.id,
                 'username': user.username,
