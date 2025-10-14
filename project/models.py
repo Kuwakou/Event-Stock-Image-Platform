@@ -35,8 +35,6 @@ class Image:
     event_id: Optional[int]
     uploader_id: Optional[int]
     url: Optional[str]  
-
-    # Add these new fields with defaults
     views: int = 0
     downloads: int = 0
     tags: List[str] = field(default_factory=list)

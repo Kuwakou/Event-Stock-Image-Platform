@@ -6,13 +6,31 @@ from hashlib import sha256
 
 def get_images():
     # Create a cursor to interact with the database
-    # ✅ important: returns rows as dicts
     cursor = database.connection.cursor(dictionary=True)
 
-    # Execute SQL query to fetch all image records
-    cursor.execute('SELECT * FROM images')
+    #Execute SQL query to fetch all image records
+    cursor.execute('''
+        SELECT 
+            images.id,
+            images.title,
+            images.description,
+            images.resolution,
+            images.format,
+            images.uploaded_at,
+            images.price,
+            images.event_id,
+            images.uploader_id,
+            images.url,
+            images.views,
+            images.downloads,
+            events.location  -- ✅ location comes from the events table
+            categories.name      
+        FROM images
+        LEFT JOIN events ON images.event_id = events.id
+                   LEFT JOIN categories ON images.event_id = categories.id
+    ''')
 
-    # Fetch all results
+    #Fetch all results
     rows = cursor.fetchall()
     print("Fetched results:\n",
           "\n".join(["\t" + str(row) for row in rows])
@@ -31,7 +49,11 @@ def get_images():
         price=row['price'],
         event_id=row['event_id'],
         uploader_id=row['uploader_id'],
-        url=row['url']
+        url=row['url'],
+        views=row['views'],
+        location=row['location'],
+        downloads=row['downloads'],
+        name=row['name'],
         )
         for row in rows
     ]

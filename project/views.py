@@ -121,14 +121,41 @@ def index():
 
 @bp.route('/item_details/<int:id>')
 def item_detail(id):
-    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)  # ✅ Fix here
-    cursor.execute('SELECT * FROM images WHERE id = %s', (id,))
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
+
+    #JOIN images → events → image_category → categories tables in db to get all details
+    cursor.execute('''
+        SELECT 
+            images.id,
+            images.title,
+            images.description,
+            images.resolution,
+            images.format,
+            images.uploaded_at,
+            images.price,
+            images.event_id,
+            images.uploader_id,
+            images.url,
+            images.views,
+            images.downloads,
+            events.location, --  gets details of image location
+            events.name AS event_name,
+            GROUP_CONCAT(categories.name) AS categories  --  gets details of image tags
+        FROM images
+        LEFT JOIN events ON images.event_id = events.id
+        LEFT JOIN image_category ON images.id = image_category.image_id
+        LEFT JOIN categories ON image_category.category_id = categories.id
+        WHERE images.id = %s
+        GROUP BY images.id
+    ''', (id,))
+
     row = cursor.fetchone()
     cursor.close()
 
     if row is None:
         abort(404, description="Image not found")
 
+    # Map DB row to Image dataclass
     image = Image(
         id=row['id'],
         title=row['title'],
@@ -141,8 +168,10 @@ def item_detail(id):
         event_id=row['event_id'],
         uploader_id=row['uploader_id'],
         url=row['url'],
-        featured_in=row.get('featured_in') or [],
-        tags=row.get('tags') or []
+        views=row['views'],
+        downloads=row['downloads'],
+        location=row['location'],
+        tags=row['categories'].split(',') if row['categories'] else []  # ✅ categories as list
     )
 
     return render_template('item_details.html', item=image)

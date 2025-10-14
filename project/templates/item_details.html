@@ -57,7 +57,7 @@
 
     <!-- Filter Bar -->
     <main>
-      <div class="container-fluid bg-body-secondary py-2">
+      <!-- <div class="container-fluid bg-body-secondary py-2">
         <div class="d-flex flex-wrap align-items-center gap-2 w-100 justify-content-start justify-content-lg-center">
           <select class="form-select form-select-sm w-auto">
             <option>Latest</option>
@@ -70,7 +70,7 @@
             <button class="btn btn-outline-secondary btn-sm btn-chip">#{{ tag }}</button>
           {% endfor %}
         </div>
-      </div>
+      </div> -->
 
       <!-- Item Detail -->
       <div class="container-fluid py-3">
@@ -78,7 +78,7 @@
        <img src="{{ url_for('static', filename=item.url) }}"
                   class="w-100 h-100 object-fit-cover" alt="{{ item.title }}" loading="lazy">
           <div class="gallery-badges mt-2">
-            <span class="badge text-bg-dark border">by {{ item.author | default('Unknown') }}</span>
+            <span class="badge text-bg-dark border">{{ item.title | default('Unknown') }}</span>
             <span class="badge text-bg-light text-dark">
               ${{ "%.2f"|format(item.price | default(0.0)) }}
             </span>
@@ -99,13 +99,26 @@
           <div class="col-12 col-md-4">
             <div class="small text-muted">Featured in</div>
             <div class="d-flex flex-wrap gap-2">
-              {% for f in item.featured_in | default([]) %}
-                <span class="badge text-bg-secondary">{{ f }}</span>
+              {% for tag in item.tags | default([]) %}
+                <span class="badge text-bg-secondary">{{ tag }}</span>
               {% endfor %}
             </div>
           </div>
           <div class="col-12 col-md-2 d-flex gap-2 justify-content-md-end">
-            <button class="btn btn-outline-secondary btn-sm">🔗</button>
+            <button class="btn btn-outline-secondary btn-sm" type="button">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              fill="currentColor"
+              class="bi bi-share"
+              viewBox="0 0 16 16"
+            >
+              <path
+                d="M13.5 1a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3M11 2.5a2.5 2.5 0 1 1 .603 1.628l-6.718 3.12a2.5 2.5 0 0 1 0 1.504l6.718 3.12a2.5 2.5 0 1 1-.488.876l-6.718-3.12a2.5 2.5 0 1 1 0-3.256l6.718-3.12A2.5 2.5 0 0 1 11 2.5m-8.5 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m11 5.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3"
+              />
+            </svg>
+          </button>
             <button class="btn btn-outline-secondary btn-sm">⋯</button>
           </div>
 
@@ -115,13 +128,13 @@
               <span class="text-muted">📍</span> {{ item.location | default('Unknown') }}
             </li>
             <li class="d-flex align-items-center gap-2">
-              <span class="text-muted">🗓️</span> Published {{ item.published | default('Unknown') }}
+              <span class="text-muted">🗓️</span> Published {{ item.uploader_id | default('Unknown') }} weeks ago
             </li>
             <li class="d-flex align-items-center gap-2">
-              <span class="text-muted">📷</span> {{ item.camera | default('Unknown') }}
+              <span class="text-muted">📷</span> Nikon, D5600
             </li>
             <li class="d-flex align-items-center gap-2">
-              <span class="text-muted">🔒</span> {{ item.license | default('Unknown') }}
+              <span class="text-muted">🔒</span> Free to use under the Unsplash License
             </li>
           </ul>
 
