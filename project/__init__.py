@@ -1,14 +1,19 @@
+# project/__init__.py
 import os
 from flask import Flask, render_template
 from flask_mysqldb import MySQL
-
-# Initialize MySQL
-database = MySQL()
+from flask_bootstrap import Bootstrap5
+from jinja2 import TemplateNotFound
 
 # Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
+
+# create extension without binding to an app yet
+bootstrap = Bootstrap5()
+database = None
+
 
 def create_app():
     app = Flask(
@@ -17,22 +22,31 @@ def create_app():
         static_folder=STATIC_DIR,
     )
 
-    # ✅ Database configuration
+    # config
+    app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'your-secret-key')
     app.config['MYSQL_HOST'] = 'localhost'
-    app.config['MYSQL_USER'] = 'root'
-    app.config['MYSQL_PASSWORD'] = 'Mycomputer@123'   # change to your MySQL password
-    app.config['MYSQL_DB'] = 'ifn582'                 # change to your DB name
-    app.config['MYSQL_CURSORCLASS'] = 'DictCursor'    # ✅ returns dict rows
+    app.config['MYSQL_USER'] = 'roots'
+    app.config['MYSQL_PASSWORD'] = ''
+    app.config['MYSQL_DB'] = 'ifn582'
+    app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
 
-    # Initialize the database
-    database.init_app(app)
+    database = MySQL(app)
 
-    # Default route
-    @app.route("/")
+    # initialize extensions
+    bootstrap.init_app(app)
+
+    # index route (keeps in __init__ for now as you had it)
+    @app.get("/")
     def index():
-        return render_template("index.html")
+        try:
+            return render_template("index.html")
+        except TemplateNotFound as e:
+            # raise a clearer error (this will appear in the traceback)
+            raise RuntimeError(
+                f"Template not found: {e.name!r}. Looked in: {TEMPLATE_DIR}"
+            ) from e
 
-    # Register other routes from views.py
+    # register blueprints (if any)
     from .views import bp as main_bp
     app.register_blueprint(main_bp, url_prefix="")
 
