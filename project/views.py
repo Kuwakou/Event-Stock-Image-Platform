@@ -4,13 +4,13 @@ from hashlib import sha256
 from .forms import LoginForm, RegisterForm, AddItemForm
 from functools import wraps
 from project import database
-from project.db import check_for_user, add_user, is_admin, get_all_products, get_product, is_vendor, is_customer, get_user_role, get_vendor_products
+from project.db import check_for_user, add_user, get_vendor_products
 from datetime import datetime
 from werkzeug.utils import secure_filename
-
 from flask import Blueprint, render_template, abort
 from project.models import Image
 from project import database
+import MySQLdb.cursors
 
 bp = Blueprint('main', __name__)
 # Configuration for file uploads
@@ -116,26 +116,33 @@ def index():
 
     return render_template('index.html', items=items, user=user)
 
-@bp.route("/item/<int:id>")
+@bp.route('/item_details/<int:id>')
 def item_detail(id):
-    item = {
-        "title": "Sunset Photo",
-        "image": "sunset.jpg",
-        "author": "Ankush Kumar",
-        "price": 19.99,
-        "views": 120,
-        "downloads": 45,
-        "tags": ["nature", "sunset", "photography"],
-        "featured_in": ["Gallery A", "Summer Collection"],
-        "location": "QUT Gardens Point Campus, Brisbane QLD, Australia",
-        "published": "2 weeks ago",
-        "camera": "Nikon, D5600",
-        "license": "Free to use under the Unsplash License"
-    }
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)  # ✅ Fix here
+    cursor.execute('SELECT * FROM images WHERE id = %s', (id,))
+    row = cursor.fetchone()
+    cursor.close()
 
-    # 👇 make sure the filename matches your template file
-    return render_template("item_details.html", item=item)
+    if row is None:
+        abort(404, description="Image not found")
 
+    image = Image(
+        id=row['id'],
+        title=row['title'],
+        description=row['description'],
+        resolution=row['resolution'],
+        format=row['format'],
+        file_name=f"{row['id']}.{row['format']}" if row['format'] else None,
+        uploaded_at=row['uploaded_at'],
+        price=row['price'],
+        event_id=row['event_id'],
+        uploader_id=row['uploader_id'],
+        url=row['url'],
+        featured_in=row.get('featured_in') or [],
+        tags=row.get('tags') or []
+    )
+
+    return render_template('item_details.html', item=image)
 
 @bp.route('/register/', methods=['POST', 'GET'])
 def register():
