@@ -12,14 +12,7 @@
     <link rel="stylesheet" href="css/index.css" />
     <title>CHECKOUT PAGE</title>
 
-    <!--Emily-->
-    <!-- Bootstrap 4 CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
-
-    <!-- jQuery + Popper + Bootstrap JS -->
-    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
+  
 
     <link type="text/css" rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
     <!--Emily-->
@@ -108,8 +101,23 @@
     <main>
       {%block content%}
       <div class="container-fluid py-4">
-        <h4 class="mb-2" a href="{{ url_for('main.get_cart', user_id=5) }}">Your Cart ( item)</h4>
+        <table>
+          <tbody>
+            <tr>
+              <td>
+                <h4 class="mb-2" a href="{{ url_for('main.get_cart', user_id=user_id) }}">Your Cart ({{ total_items }} item)</h4>
+              </td>
+              <td>
+                <form action="{{ url_for('main.get_cart', user_id=user_id) }}" method="POST">
+                  <input type="hidden" name="clear_cart" value="{{user_id}}">
+                  <button class="btn btn-outline-secondary btn-sm" type="submit">Clear Basket</button>
+                </form>
+              </td>
+            </tr>
+          </tbody>
+        </table>
         <div class="table-responsive">
+        <form action = "{{url_for('main.get_cart',user_id=user_id)}}"  method="POST"> 
           <table class="table table-md align-middle">
             <thead class="table-light">
               <tr>
@@ -125,21 +133,26 @@
               </tr>
             </thead>
             <!--show the items in carts-->
+            
             <tbody>
             {% for item in cart_item %}
             <tr>
-              <td><input class="form-check-input" type="checkbox" value="{{item.id}}"></td>
+              <td>
+                  <input class="form-check-input" type="checkbox"  value="{{item.image_id}}" name="selected_items" 
+                  {% if selected_items and (item.image_id|string in selected_items)%} checked {% endif %}>
+              </td>
+                
               <td>
                 <div class="d-flex align-items-center gap-1" style="min-width:0;">
                   <div class="flex-shrink-0" style="width:40px;height:30px;">
-                      <img src="{{item.format}}"  
+                      <img src="{{url_for('static',filename='img/'~ item.url ) }}" alt="{{item.title}}" 
                         class="w-100 h-100 object-fit-contain d-block">  <!--TBC for image_url-->
                   </div>     
                   <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">{{item.title}}</p>
                 </div>
               </td>
               <td>
-                {% for i in item.categories %}
+                {% for i in item.category %}
                   {{ i.name }}<br>
                 {% endfor %}
                 
@@ -152,37 +165,47 @@
               
                 </span><!-- TBC loops for licenses-->
               </td>
+
               <td>${{ item.price }}</td>
               
               <td>
-                <form action= "{{url_for('main.delete_item')}}" method="POST">
-                  <input type="hidden" name="image_id" value="{{item.id}}">
-                  <button class="btn btn-outline-secondary btn-sm" type="submit">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
-                      <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
-                      <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
-                    </svg>
-                  </button>
-                </form>
+                  <form action= "{{url_for('main.remove_item', image_id=item.image_id)}}", method="POST">
+                    <input type="hidden" name="image_id" value="{{item.image_id}}">
+                    <button class="btn btn-outline-secondary btn-sm" type="submit">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
+                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
+                        <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
+                      </svg>
+                    </button>
+                  </form>
               </td>
+             
             </tr>
             {% endfor %} 
-            
             </tbody>
             <tfoot class="table-light">
+              <!--form action = "{{url_for('main.get_cart',user_id=user_id)}}"  method="POST"-->
               <tr>
-                <td colspan="5"></td>
-                <th class="text-end"> Total: $ {{total}}</th>
+                <!-- 提交按鈕 -->
+                <td colspan="4"></td>
+                <td colspan="2" class="text-end">
+                    <button type="submit" class="btn btn-secondary"  name="update" value="1">
+                      Update
+                    </button>
+                    <strong> Total: $ {{total}}</strong>
+                </td>
               </tr>
             </tfoot>
           </table>
+        </form>
         </div>
+      </div>
 
         <div class="card">
           <div class="card-body">
             <h5 class="card-title">Order detail</h5>
             <!--update the action and the method with relevant information-->
-            <form action="" method="POST">
+            <form action = "{{url_for('main.order',user_id=user_id)}}"  method="POST">   <!--can do checkout after choose this checkbox-->
             <div class="card p-4 mt-4" style="border-style: dashed;">
               <div class="row g-3">
                 <div class="col-12">
@@ -196,8 +219,8 @@
                 </div>
 
                 <div class="col-12">
-                  <label for="address" class="form-label">Address</label>
-                  <input id="address" type="text" class="form-control" placeholder="QUT Gardens Point, Brisbane QLD, Australia" inputmode="numeric">
+                  <label for="email" class="form-label">Email</label>
+                  <input id="email" type="text" class="form-control" placeholder="JUYEONSE1234@gmail.com" inputmode="numeric">
                 </div>
               </div>
             </div>
@@ -230,54 +253,30 @@
               </div>
             </div>
             </form>
+
             <div class="d-grid my-3">
-              <button class="btn btn-dark btn-lg" type="button" data-toggle="modal" data-target="#myModal">Check out</button>
-              <!--adjust from Emily-->
+              <!--assess to checkout-->
               
-              <!--Modal-->
-              <div class="modal fade" id="myModal" tabindex="-1" aria-hidden="false">
-                  <div class="modal-dialing">
-                      <div class="modal-content">
-                          <div class="modal-header">
-                              <h5 class="modal-title">Ready for download</h5>
-                              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                          </div>
-                          <div class="modal-body">
-                            <div class="row">
-                              <div class="col-md-4">
-                                  <div class="row ; modal-box">
-                                  <img src="static/img/gallery_3.jpg" class="modal-img" style="text-align:center" alt="Art work 3">
-                                  </div>
-                                  <div class="row">
-                                  <button class="btn btn-light btn-sm" type="button">Download</button>
-                                  </div>
-                              </div>
-                              <div class="col-md-4">
-                                  <div class="row ; modal-box">
-                                  <img src="static/img/gallery_4.jpg" class="modal-img" alt="Art work 4">
-                                  </div>
-                                  <div class="row">
-                                  <button class="btn btn-light btn-sm" type="button">Download</button>
-                                  </div>
-                              </div>
-                              <div class="col-md-4">
-                                  <div class="row; modal-box">
-                                  <img src="static/img/gallery_7.jpg" class="modal-img" alt="Art work 7">
-                                  </div>
-                                  <div class="row">
-                                  <button class="btn btn-light btn-sm" type="button">Download</button>
-                                  </div>
-                              </div>
-                            </div>
-                          </div>   
-                      </div>
-                  </div>
-              </div>
+              <form action= "{{url_for('main.get_download',user_id=user_id)}}" method="POST">
+              <!--打開modal-->
+              <button class="btn btn-dark btn-lg" type="submit" >Check out</button>
+              <!--button class="btn btn-dark btn-lg" type="submit" data-bs-toggle="modal" data-bs-target="#myModal">Check out</button-->
+              <!--/form-->
+              </form>
+
+              
+            
+                                  
+            
             </div>
           </div>
         </div>
-      </div>
+      {% endblock %}
     </main>
-    {% endblock %}
+   
+   <!-- Bootstrap 5 JS Bundle (包含 Popper) -->
+   <!--script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script-->
+   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
   </body>
 </html>

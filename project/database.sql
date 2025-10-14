@@ -191,11 +191,11 @@ INSERT INTO images (id, title, description, resolution, format, uploaded_at, pri
 (6, 'Blue Mountain', 'The great mountain view', '4000x2667', 'jpg', '2025-08-10', 7.5, 1, 3, 'category_nature.jpg'),
 (7, 'People', 'The crowd of people', '4096x2731', 'jpg', '2025-08-10', 9.0, 2, 4, 'category_people.jpg'),
 (8, 'River View', 'The view of river', '4000x2667', 'jpg', '2025-07-15', 12.0, 1, 4, 'category_wallpapers.jpg'),
-(9, 'Arts', 'The great arts from famous an famous artist', '3840x2160', 'jpg', '2025-09-28', 13.5, 2, 3, 'gallery_1.jpg'),
+(9, 'Arts', 'The great arts from a famous artist', '3840x2160', 'jpg', '2025-09-28', 13.5, 2, 3, 'gallery_1.jpg'),
 (10, 'Ocean View', 'Ocean view in Australia', '6000x4000', 'jpg', '2025-09-28', 14.0, 3, 3, 'gallery_2.jpg'),
 (11, 'Wallpaper', 'Classic style of the wallpaper', '4000x2667', 'jpg', '2025-07-30', 6.99, 2, 4, 'gallery_3.jpg'),
 (12, 'Aurora', 'Aurora in Tasmina', '4096x2731', 'jpg', '2025-07-30', 9.99, 3, 4, 'gallery_4.jpg'),
-(13, 'Geometry', 'Geometry for the wallpaper', '4000x2667', 'jpg', '2025-09-06', 8.0, 2, 3, 'gallery_5,jpg'),
+(13, 'Geometry', 'Geometry for the wallpaper', '4000x2667', 'jpg', '2025-09-06', 8.0, 2, 3, 'gallery_5.jpg'),
 (14, 'White Curtain', 'The white world', '4000x2667', 'jpg', '2025-08-05', 7.25, 2, 3,'gallery_6.jpg'),
 (15, 'River Side', 'Calm in the river', '4096x2731', 'jpg', '2025-08-05', 8.75, 3, 4, 'gallery_7.jpg');
 

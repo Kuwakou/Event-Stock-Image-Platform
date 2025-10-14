@@ -29,6 +29,7 @@ def create_app():
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
     app.config['MYSQL_PORT'] = 3306 
 
+
     # 初始化 MySQL 與 Bootstrap
     mysql.init_app(app)
     bootstrap.init_app(app)
