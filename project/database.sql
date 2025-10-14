@@ -189,21 +189,21 @@ INSERT INTO licenses (id, type, terms) VALUES
 
 -- IMAGES
 INSERT INTO images (id, title, description, resolution, format, uploaded_at, price, event_id, uploader_id, url) VALUES
-(1, 'Polar Bear', 'Polar Bear in Arctic', '4000x2667', 'jpg', '2025-09-01', 9.99, 2, 3, 'category_animals.jpg'),
-(2, 'White Building', 'Beautiful Architecture', '4096x2731', 'jpg', '2025-09-01', 12.0, 2, 3, 'category_architecture.jpg'),
-(3, 'Festival Crowd', 'Sydney Opera', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4, 'category_australia.jpg'),
-(4, 'Healthy Food', 'The picture of healthy food', '4032x2268', 'jpg', '2025-09-07', 10.0, 2, 4, 'category_foodl.jpg'),
-(5, 'Planets', 'The corner in the house', '4000x2667', 'jpg', '2025-08-12', 8.5, 2, 3, 'category_lifestyle.jpg'),
-(6, 'Blue Mountain', 'The great mountain view', '4000x2667', 'jpg', '2025-08-10', 7.5, 1, 3, 'category_nature.jpg'),
-(7, 'People', 'The crowd of people', '4096x2731', 'jpg', '2025-08-10', 9.0, 2, 4, 'category_people.jpg'),
-(8, 'River View', 'The view of river', '4000x2667', 'jpg', '2025-07-15', 12.0, 1, 4, 'category_wallpapers.jpg'),
-(9, 'Arts', 'The great arts from a famous artist', '3840x2160', 'jpg', '2025-09-28', 13.5, 2, 3, 'gallery_1.jpg'),
-(10, 'Ocean View', 'Ocean view in Australia', '6000x4000', 'jpg', '2025-09-28', 14.0, 3, 3, 'gallery_2.jpg'),
-(11, 'Wallpaper', 'Classic style of the wallpaper', '4000x2667', 'jpg', '2025-07-30', 6.99, 2, 4, 'gallery_3.jpg'),
-(12, 'Aurora', 'Aurora in Tasmina', '4096x2731', 'jpg', '2025-07-30', 9.99, 3, 4, 'gallery_4.jpg'),
-(13, 'Geometry', 'Geometry for the wallpaper', '4000x2667', 'jpg', '2025-09-06', 8.0, 2, 3, 'gallery_5.jpg'),
-(14, 'White Curtain', 'The white world', '4000x2667', 'jpg', '2025-08-05', 7.25, 2, 3, 'gallery_6.jpg'),
-(15, 'River Side', 'Calm in the river', '4096x2731', 'jpg', '2025-08-05', 8.75, 3, 4, 'gallery_7.jpg');
+(1, 'Polar Bear', 'Polar Bear in Arctic', '4000x2667', 'jpg', '2025-09-01', 9.99, 2, 3, 'img/category_animals.jpg'),
+(2, 'White Building', 'Beautiful Architecture', '4096x2731', 'jpg', '2025-09-01', 12.0, 2, 3, 'img/category_architecture.jpg'),
+(3, 'Festival Crowd', 'Sydney Opera', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4, 'img/category_australia.jpg'),
+(4, 'Healthy Food', 'The picture of healthy food', '4032x2268', 'jpg', '2025-09-07', 10.0, 2, 4, 'img/category_foodl.jpg'),
+(5, 'Planets', 'The corner in the house', '4000x2667', 'jpg', '2025-08-12', 8.5, 2, 3, 'img/category_lifestyle.jpg'),
+(6, 'Blue Mountain', 'The great mountain view', '4000x2667', 'jpg', '2025-08-10', 7.5, 1, 3, 'img/category_nature.jpg'),
+(7, 'People', 'The crowd of people', '4096x2731', 'jpg', '2025-08-10', 9.0, 2, 4, 'img/category_people.jpg'),
+(8, 'River View', 'The view of river', '4000x2667', 'jpg', '2025-07-15', 12.0, 1, 4, 'img/category_wallpapers.jpg'),
+(9, 'Arts', 'The great arts from a famous artist', '3840x2160', 'jpg', '2025-09-28', 13.5, 2, 3, 'img/gallery_1.jpg'),
+(10, 'Ocean View', 'Ocean view in Australia', '6000x4000', 'jpg', '2025-09-28', 14.0, 3, 3, 'img/gallery_2.jpg'),
+(11, 'Wallpaper', 'Classic style of the wallpaper', '4000x2667', 'jpg', '2025-07-30', 6.99, 2, 4, 'img/gallery_3.jpg'),
+(12, 'Aurora', 'Aurora in Tasmina', '4096x2731', 'jpg', '2025-07-30', 9.99, 3, 4, 'img/gallery_4.jpg'),
+(13, 'Geometry', 'Geometry for the wallpaper', '4000x2667', 'jpg', '2025-09-06', 8.0, 2, 3, 'img/gallery_5.jpg'),
+(14, 'White Curtain', 'The white world', '4000x2667', 'jpg', '2025-08-05', 7.25, 2, 3, 'img/gallery_6.jpg'),
+(15, 'River Side', 'Calm in the river', '4096x2731', 'jpg', '2025-08-05', 8.75, 3, 4, 'img/gallery_7.jpg');
 
 -- IMAGE CATEGORIES
 INSERT INTO image_category (image_id, category_id) VALUES
