@@ -124,7 +124,7 @@ def get_all_products():
     """Get all products"""
     cursor = database.connection.cursor()
     cursor.execute("""
-        SELECT images.*, user.username as vendor_name, user.firstname, user.surname
+        SELECT images.* as vendor_name, user.firstname, user.surname
         FROM images
         JOIN users ON images.vendor_id = user.user_id
         WHERE prouduct.is_active = 1

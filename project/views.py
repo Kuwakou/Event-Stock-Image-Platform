@@ -191,7 +191,6 @@ def login():
             # Store full user info in session
             session['user'] = {
                 'user_id': user.info.id,
-                'username': user.username,
                 'firstname': user.info.firstname,
                 'surname': user.info.surname,
                 'email': user.info.email,

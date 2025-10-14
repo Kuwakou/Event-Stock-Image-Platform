@@ -1,4 +1,3 @@
-# project/__init__.py
 import os
 from flask import Flask, session
 from flask_mysqldb import MySQL
@@ -18,11 +17,6 @@ def _fetch_categories():
     categories = [row['name'] for row in cur.fetchall()]
     return categories
 
-# create extension without binding to an app yet
-bootstrap = Bootstrap5()
-database = None
-
-
 def create_app():
     app = Flask(
         __name__,
@@ -34,8 +28,8 @@ def create_app():
         SECRET_KEY="dev-secret-change-me",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="adminpassword",
-        MYSQL_DB="IFN582",
+        MYSQL_PASSWORD="Mycomputer@123",
+        MYSQL_DB="ifn582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
         UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
