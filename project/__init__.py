@@ -28,7 +28,7 @@ def create_app():
         SECRET_KEY="dev-secret-change-me",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="adminpassword",
+        MYSQL_PASSWORD="Koutaro0912",
         MYSQL_DB="IFN582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
