@@ -51,6 +51,7 @@ def create_app():
         fake_id = app.config.get("DEBUG_FAKE_USER_ID")
         if fake_id is not None:
             session["user_id"] = int(fake_id)
+            session["role"] = "vendor"
 
 
     from .views import bp as main_bp
