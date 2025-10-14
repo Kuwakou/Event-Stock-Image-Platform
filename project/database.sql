@@ -18,7 +18,8 @@ DROP TABLE IF EXISTS users;
 -- USERS
 CREATE TABLE users (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(100) NOT NULL,
+  firstName VARCHAR(100),
+  surname VARCHAR(100),
   email VARCHAR(100) UNIQUE NOT NULL,
   password_hash VARCHAR(255),
   role ENUM('admin', 'vendor', 'customer') NOT NULL,
@@ -151,6 +152,10 @@ CREATE TABLE payments (
   method VARCHAR(50),
   status VARCHAR(50),
   paid_at DATE,
+  accout_name VARCHAR(100),
+  card_number VARCHAR(20),
+  expiry_date VARCHAR(10),
+  cvv VARCHAR(5),
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_payments_order_id ON payments(order_id);
@@ -158,13 +163,13 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 -- SAMPLE DATA INSERTS
 
 -- USERS 
-INSERT INTO users (id, name, email, role) VALUES
-(1, 'Ada Admin', 'ada.admin@example.com', 'admin'),
-(2, 'Nolan Admin', 'nolan.admin@example.com', 'admin'),
-(3, 'Vera Vendor', 'vera.vendor@example.com', 'vendor'),
-(4, 'Omar Vendor', 'omar.vendor@example.com', 'vendor'),
-(5, 'Chloe Customer', 'chloe.customer@example.com', 'customer'),
-(6, 'Ben Customer', 'ben.customer@example.com', 'customer');
+INSERT INTO users (id, firstName, surname, email, role) VALUES
+(1, 'Ada', 'Bell', 'ada.bell@example.com','admin'),
+(2, 'Nolan', 'Smith', 'nolan.smith@example.com', 'admin'),
+(3, 'Vera', 'Martinez', 'vera.martinez@example.com', 'vendor'),
+(4, 'Omar', 'Gabi', 'omar.gabi@example.com', 'vendor'),
+(5, 'Chloe', 'Will', 'chloe.will@example.com', 'customer'),
+(6, 'Ben', 'Johnson', 'ben.johnson@example.com', 'customer');
 
 -- EVENTS
 INSERT INTO events (id, name, event_date, location, description) VALUES
@@ -237,7 +242,7 @@ INSERT INTO order_items (order_id, image_id, license_id, price, quantity) VALUES
 (3,5,2,11.00,1);
 
 -- PAYMENTS
-INSERT INTO payments (id, order_id, amount, method, status, paid_at) VALUES
-(1,1,21.49,'credit_card','paid','2025-09-21'),
-(2,2,26.99,'paypal','paid','2025-09-23'),
-(3,3,20.99,'bank_transfer','paid','2025-09-25');
+INSERT INTO payments (id, order_id, amount, method, status, paid_at, accout_name, card_number, expiry_date, cvv) VALUES
+(1,1,21.49,'credit_card','paid','2025-09-21','Ada Bell','4242 4242 4242 4242','12/2034','123'),
+(2,2,26.99,'paypal','paid','2025-09-23','Nolan Smith','5555 5555 5555 4444','12/2034','123'),
+(3,3,20.99,'bank_transfer','paid','2025-09-25','Vera Martinez','3782 822463 10005','12/2034','123');

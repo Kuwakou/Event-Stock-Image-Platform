@@ -20,7 +20,7 @@ def create_app():
     # ✅ Database configuration
     app.config['MYSQL_HOST'] = 'localhost'
     app.config['MYSQL_USER'] = 'root'
-    app.config['MYSQL_PASSWORD'] = 'Mycomputer@123'   # change to your MySQL password
+    app.config['MYSQL_PASSWORD'] = 'Koutaro0912'   # change to your MySQL password
     app.config['MYSQL_DB'] = 'ifn582'                 # change to your DB name
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'    # ✅ returns dict rows
 
