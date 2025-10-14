@@ -16,19 +16,26 @@ def index():
             i.resolution,
             i.uploaded_at,
             i.uploader_id,
-            COALESCE(u.name, CONCAT('Vendor #', i.uploader_id)) AS vendor_name,
+            COALESCE(
+                NULLIF(CONCAT_WS(' ',
+                    NULLIF(u.firstname, ''),
+                    NULLIF(u.surname,  '')
+                ), ''),
+                CONCAT('Vendor #', i.uploader_id)
+            ) AS vendor_name,
             e.name AS event_name,
             GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv
         FROM images i
-        LEFT JOIN users        u  ON u.id = i.uploader_id
-        LEFT JOIN events       e  ON e.id = i.event_id
+        LEFT JOIN users          u  ON u.id = i.uploader_id
+        LEFT JOIN events         e  ON e.id = i.event_id
         LEFT JOIN image_category ic ON ic.image_id = i.id
-        LEFT JOIN categories   c  ON c.id = ic.category_id
+        LEFT JOIN categories     c  ON c.id = ic.category_id
         GROUP BY
             i.id, i.title, i.price, i.url, i.resolution, i.uploaded_at,
-            i.uploader_id, u.name, e.name
+            i.uploader_id, u.firstname, u.surname, e.name
         ORDER BY i.uploaded_at DESC, i.id DESC
     """)
+
     items = cur.fetchall()
     cur.close()
 
