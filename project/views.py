@@ -4,13 +4,13 @@ from hashlib import sha256
 from .forms import LoginForm, RegisterForm, AddItemForm
 from functools import wraps
 from project import database
-from project.db import check_for_user, add_user, is_admin, get_all_products, get_product, is_vendor, is_customer, get_user_role, get_vendor_products
+from project.db import check_for_user, add_user, get_vendor_products
 from datetime import datetime
 from werkzeug.utils import secure_filename
-
 from flask import Blueprint, render_template, abort
 from project.models import Image
 from project import database
+import MySQLdb.cursors
 
 bp = Blueprint('main', __name__)
 # Configuration for file uploads
@@ -116,47 +116,60 @@ def index():
 
     return render_template('index.html', items=items, user=user)
 
-@bp.route("/item/<int:id>")
+@bp.route('/item_details/<int:id>')
 def item_detail(id):
-    item = {
-        "title": "Sunset Photo",
-        "image": "sunset.jpg",
-        "author": "Ankush Kumar",
-        "price": 19.99,
-        "views": 120,
-        "downloads": 45,
-        "tags": ["nature", "sunset", "photography"],
-        "featured_in": ["Gallery A", "Summer Collection"],
-        "location": "QUT Gardens Point Campus, Brisbane QLD, Australia",
-        "published": "2 weeks ago",
-        "camera": "Nikon, D5600",
-        "license": "Free to use under the Unsplash License"
-    }
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cursor.execute('SELECT * FROM images WHERE id = %s', (id,))
+    row = cursor.fetchone()
+    cursor.execute('SELECT firstname, surname FROM users WHERE id = %s', (row['uploader_id'],))
+    vendor_row = cursor.fetchone()
+    vendor = f"{vendor_row['firstname']} {vendor_row['surname']}"
+    cursor.execute("""SELECT c.name
+        FROM image_category AS ic
+        JOIN categories     AS c ON c.id = ic.category_id
+        WHERE ic.image_id = %s
+        ORDER BY c.name;
+        """, (id,))
+    categories = cursor.fetchall()
+    cursor.close()
 
-    # 👇 make sure the filename matches your template file
-    return render_template("item_details.html", item=item)
+    if row is None:
+        abort(404, description="Image not found")
 
+    image = Image(
+        id=row['id'],
+        vendor=vendor,
+        title=row['title'],
+        description=row['description'],
+        categories=categories,
+        resolution=row['resolution'],
+        format=row['format'],
+        file_name=f"{row['id']}.{row['format']}" if row['format'] else None,
+        uploaded_at=row['uploaded_at'],
+        price=row['price'],
+        event_id=row['event_id'],
+        url=row['url'],
+        featured_in=row.get('featured_in') or [],
+        tags=row.get('tags') or [],
+        views=row.get('views'),
+        downloads=row.get('downloads')
+    )
+
+    return render_template('item_details.html', item=image)
 
 @bp.route('/register/', methods=['POST', 'GET'])
 def register():
     form = RegisterForm()
     if request.method == 'POST':
-        print(1)
-        print(form.validate_on_submit())
         if form.validate_on_submit():
             form.password.data = sha256(
                 form.password.data.encode()).hexdigest()
             # Check if the user already exists
             user = check_for_user(form.username.data, form.password.data)
-            print(user)
             if user:
                 flash('User already exists', 'error')
                 return redirect(url_for('main.register'))
-
-            print(2)
             add_user(form)
-            print(3)
-
             flash('Registration successful!')
             return redirect(url_for('main.login'))
 
@@ -177,7 +190,6 @@ def login():
                 flash('Invalid username or password', 'error')
                 return redirect(url_for('main.login'))
 
-            # Store full user info in session
             session['user'] = {
                 'user_id': user.info.id,
                 'username': user.username,

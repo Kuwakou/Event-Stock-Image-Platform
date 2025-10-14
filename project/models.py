@@ -21,19 +21,20 @@ class UserAccount:
     email: str
     info: UserInfo
 
-
 @dataclass
 class Image:
     id: int
+    vendor: str
     title: str
     description: Optional[str]
+    categories: List[str]
     resolution: Optional[str]
     format: Optional[str]
     file_name: Optional[str]
     uploaded_at: Optional[str]
     price: Optional[float]
     event_id: Optional[int]
-    uploader_id: Optional[int]
+    url: Optional[str]  
 
     # Add these new fields with defaults
     views: int = 0
@@ -43,5 +44,4 @@ class Image:
     location: Optional[str] = None
     camera: Optional[str] = None
     license: Optional[str] = None
-    author: Optional[str] = None
     published: Optional[str] = None
