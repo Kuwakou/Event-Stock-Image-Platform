@@ -113,7 +113,7 @@ def add_user(form):
 def get_product(product_id):
     """Get one product by its ID."""
     cursor = database.connection.cursor()
-    cursor.execute("SELECT * FROM products WHERE id = %s", (product_id,))
+    cursor.execute("SELECT * FROM images WHERE id = %s", (product_id,))
     product = cursor.fetchone()
     cursor.close()
     return product
@@ -123,15 +123,15 @@ def get_all_products():
     """Get all products"""
     cursor = database.connection.cursor()
     cursor.execute("""
-        SELECT product.*, user.username as vendor_name, user.firstname, user.surname
-        FROM products
-        JOIN users ON product.vendor_id = user.user_id
+        SELECT images.*, user.username as vendor_name, user.firstname, user.surname
+        FROM images
+        JOIN users ON images.vendor_id = user.user_id
         WHERE prouduct.is_active = 1
-        ORDER BY product.created_at DESC
+        ORDER BY images.created_at DESC
     """)
-    products = cursor.fetchall()
+    images = cursor.fetchall()
     cursor.close()
-    return products
+    return images
 
 
 def get_vendor_products(vendor_id):
