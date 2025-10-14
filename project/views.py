@@ -1,12 +1,42 @@
 from flask import Blueprint, render_template, abort
-from project import database
 from project.models import Image
+from project import database
 
 bp = Blueprint('main', __name__)
 
 @bp.route('/')
 def index():
-    return render_template('index.html')
+    cur = database.connection.cursor()
+    cur.execute("""
+        SELECT
+            i.id,
+            i.title,
+            i.price,
+            i.url,
+            i.resolution,
+            i.uploaded_at,
+            i.uploader_id,
+            COALESCE(u.name, CONCAT('Vendor #', i.uploader_id)) AS vendor_name,
+            e.name AS event_name,
+            GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv
+        FROM images i
+        LEFT JOIN users        u  ON u.id = i.uploader_id
+        LEFT JOIN events       e  ON e.id = i.event_id
+        LEFT JOIN image_category ic ON ic.image_id = i.id
+        LEFT JOIN categories   c  ON c.id = ic.category_id
+        GROUP BY
+            i.id, i.title, i.price, i.url, i.resolution, i.uploaded_at,
+            i.uploader_id, u.name, e.name
+        ORDER BY i.uploaded_at DESC, i.id DESC
+    """)
+    items = cur.fetchall()
+    cur.close()
+
+    for row in items:
+        csv = row.get('categories_csv')
+        row['categories'] = csv.split('||') if csv else []
+
+    return render_template('index.html', items=items)
 
 @bp.route("/item/<int:id>")
 def item_detail(id):

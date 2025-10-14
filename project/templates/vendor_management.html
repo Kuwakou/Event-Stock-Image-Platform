@@ -1,366 +1,234 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
-      crossorigin="anonymous"
-    />
-    <link rel="stylesheet" href="css/index.css" />
-    <title>VENDOR MANAGEMENT PAGE</title>
-  </head>
-  <body>
-    <header class="sticky-top border-bottom py-2 bg-white">
-      <nav class="navbar navbar-expand-lg flex-nowrap">
-        <div class="container-fluid gap-4 collapse navbar-collapse order-lg-1">
-          <a href="index.html" class="navbar-brand">LOGO</a>
-          <form action="" class="search-wrap flex-grow-1 mx-5 my-lg-0 px-lg-3">
-            <div class="input-group flex-nowrap w-100">
-              <input
-                type="search"
-                class="form-control w-100 col-auto"
-                placeholder="Search images"
-                aria-label="Search"
+{% extends "base.html" %} {% block title %}Vendor Management Page{% endblock %}
+{% block content %}
+<main class="py-4">
+  <div class="container-fluid">
+    {% with messages = get_flashed_messages(with_categories=True) %} {% if
+    messages %}
+    <div
+      class="position-fixed top-0 start-50 translate-middle-x p-3"
+      style="z-index: 1080"
+    >
+      {% for category, msg in messages %} {% set cat = 'danger' if category in
+      ['error','danger'] else category %}
+      <div
+        class="alert alert-{{ cat }} alert-dismissible fade show shadow-sm rounded-3"
+        role="alert"
+      >
+        {{ msg }}
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="alert"
+          aria-label="Close"
+        ></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %} {% endwith %}
+    <form
+      method="POST"
+      enctype="multipart/form-data"
+      class="row g-3 align-items-stretch"
+      novalidate
+    >
+      {{ form.csrf_token }}
+      <div class="col-12 col-xl-5 d-flex">
+        <div class="rounded-4 border border-secondary-subtle flex-fill dz-wrap">
+          <label
+            for="imageInput"
+            class="d-flex flex-column justify-content-center align-items-center w-100 h-100 p-4 dz-border dz-minh"
+            style="border-width: 0.5px; min-height: 420px; cursor: pointer"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="100"
+              height="100"
+              fill="gray"
+              class="bi bi-cloud-arrow-up"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M7.646 5.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 6.707V10.5a.5.5 0 0 1-1 0V6.707L6.354 7.854a.5.5 0 1 1-.708-.708z"
               />
-              <button class="btn btn-outline-secondary">
+              <path
+                d="M4.406 3.342A5.53 5.53 0 0 1 8 2c2.69 0 4.923 2 5.166 4.579C14.758 6.804 16 8.137 16 9.773
+                   16 11.569 14.502 13 12.687 13H3.781C1.708 13 0 11.366 0 9.318c0-1.763 1.266-3.223
+                   2.942-3.593.143-.863.698-1.723 1.464-2.383m.653.757c-.757.653-1.153 1.44-1.153 2.056v.448l-.445.049
+                   C2.064 6.805 1 7.952 1 9.318 1 10.785 2.23 12 3.781 12h8.906C13.98 12 15 10.988 15 9.773
+                   c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 4.825 10.328 3 8 3a4.53 4.53 0 0 0-2.941 1.1z"
+              />
+            </svg>
+            <h4 class="text-muted mb-0">Drop image here</h4>
+            <div class="form-text px-3">Click the area to choose a file.</div>
+            <div class="form-text px-3 pb-3">
+              Allowed: jpg, jpeg, png, webp, gif (≤5MB)
+            </div>
+            <div class="dz-ready text-success small mt-2" style="display: none">
+              To publish this image to the gallery, click
+              <strong>Upload Item</strong>
+            </div>
+            {{ form.image(id='imageInput', class='d-none', accept='image/*') }}
+          </label>
+          {% if form.image.errors %}
+          <div class="text-danger small px-3 py-2">
+            {{ form.image.errors[0] }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-12 col-xl-7 d-flex">
+        <div class="card rounded-4 flex-fill h-100">
+          <div class="card-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label fw-semibold">Title</label>
+                {% if form.title.errors %} {{ form.title(class="form-control
+                is-invalid", placeholder="Image title", autofocus=True) }}
+                <div class="invalid-feedback">{{ form.title.errors[0] }}</div>
+                {% else %} {{ form.title(class="form-control",
+                placeholder="Image title") }} {% endif %}
+              </div>
+              <div class="col-12">
+                <label class="form-label fw-semibold">Description</label>
+                {{ form.description(class="form-control", rows="3",
+                placeholder="Image description") }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Event</label>
+                {{ form.event_id(class="form-select") }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Resolution</label>
+                {{ form.resolution(class="form-select") }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Format</label>
+                {{ form.fmt(class="form-select") }}
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Price</label>
+                <div class="input-group">
+                  <span class="input-group-text">$</span>
+                  {{ form.price(class="form-control", min="0", step="0.01",
+                  placeholder="5.99") }}
+                </div>
+              </div>
+              <div class="col-12">
+                {{ form.submit(class="btn btn-dark w-100") }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <div class="table-responsive mt-4">
+      <h3>My Images</h3>
+      <table class="table table-md align-middle">
+        <thead class="table-light">
+          <tr>
+            <th>Item</th>
+            <th>Resolution</th>
+            <th class="text-center">Format</th>
+            <th class="text-center">Price</th>
+            <th class="text-center">Uploaded date</th>
+            <th></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if images and images|length > 0 %} {% for img in images %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-1" style="min-width: 0">
+                <div class="flex-shrink-0" style="width: 40px; height: 30px">
+                  <img
+                    src="{{ url_for('static', filename=img.url) }}"
+                    class="w-100 h-100 object-fit-contain d-block"
+                    alt="{{ img.title }}"
+                  />
+                </div>
+                <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">
+                  {{ img.title }}
+                </p>
+              </div>
+            </td>
+            <td>{{ img.resolution }}</td>
+            <td class="text-uppercase text-center">{{ img.format }}</td>
+            <td class="text-center">${{ '%.2f'|format(img.price or 0) }}</td>
+            <td class="text-center small text-muted">{{ img.uploaded_at }}</td>
+            <td>
+              <a
+                class="btn btn-outline-secondary btn-sm"
+                href="{{ url_for('vendor.edit', image_id=img.id) }}"
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="16"
                   height="16"
                   fill="currentColor"
-                  class="bi bi-search"
+                  class="bi bi-pencil-square"
                   viewBox="0 0 16 16"
                 >
                   <path
-                    d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"
+                    d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z"
+                  />
+                  <path
+                    fill-rule="evenodd"
+                    d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"
                   />
                 </svg>
-              </button>
-            </div>
-          </form>
-          <div class="d-flex align-items-center gap-2 ms-auto">
-            <a class="btn" href="./vendor_gallery.html">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="22"
-                height="22"
-                fill="currentColor"
-                class="bi bi-images"
-                viewBox="0 0 16 16"
+              </a>
+            </td>
+            <td>
+              <form
+                method="POST"
+                action="{{ url_for('vendor.delete', image_id=img.id) }}"
+                onsubmit="return confirm('Delete this item?');"
+                class="d-inline"
               >
-                <path d="M4.502 9a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3" />
-                <path
-                  d="M14.002 13a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2V5A2 2 0 0 1 2 3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-1.998 2M14 2H4a1 1 0 0 0-1 1h9.002a2 2 0 0 1 2 2v7A1 1 0 0 0 15 11V3a1 1 0 0 0-1-1M2.002 4a1 1 0 0 0-1 1v8l2.646-2.354a.5.5 0 0 1 .63-.062l2.66 1.773 3.71-3.71a.5.5 0 0 1 .577-.094l1.777 1.947V5a1 1 0 0 0-1-1z"
+                <input
+                  type="hidden"
+                  name="csrf_token"
+                  value="{{ csrf_token() }}"
                 />
-              </svg>
-            </a>
-            <a class="btn" href="./checkout.html">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="20"
-                height="20"
-                fill="currentColor"
-                class="bi bi-bag-heart"
-                viewBox="0 0 16 16"
-              >
-                <path
-                  fill-rule="evenodd"
-                  d="M10.5 3.5a2.5 2.5 0 0 0-5 0V4h5zm1 0V4H15v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4h3.5v-.5a3.5 3.5 0 1 1 7 0M14 14V5H2v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1M8 7.993c1.664-1.711 5.825 1.283 0 5.132-5.825-3.85-1.664-6.843 0-5.132"
-                />
-              </svg>
-            </a>
-            <a class="btn" href="#">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="22"
-                height="22"
-                fill="currentColor"
-                class="bi bi-person-circle"
-                viewBox="0 0 16 16"
-              >
-                <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
-                <path
-                  fill-rule="evenodd"
-                  d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8m8-7a7 7 0 0 0-5.468 11.37C3.242 11.226 4.805 10 8 10s4.757 1.225 5.468 2.37A7 7 0 0 0 8 1"
-                />
-              </svg>
-            </a>
-          </div>
-        </div>
-      </nav>
-    </header>
-
-    <main class="py-4">
-      <div class="container-fluid">
-        <div class="row">
-          <section>
-            <div class="row g-2">
-              <div
-                class="col-12 col-xl-5 rounded-4"
-                style="border-style: dashed; border-width: 0.5px"
-              >
-                <div
-                  class="dropzone h-100 d-flex flex-column justify-content-center align-items-center"
+                <button
+                  class="btn btn-outline-danger btn-sm"
+                  type="submit"
+                  title="Delete"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    width="100"
-                    height="100"
-                    fill="gray"
-                    class="bi bi-cloud-arrow-up"
+                    width="16"
+                    height="16"
+                    fill="currentColor"
+                    class="bi bi-trash"
                     viewBox="0 0 16 16"
                   >
                     <path
-                      fill-rule="evenodd"
-                      d="M7.646 5.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 6.707V10.5a.5.5 0 0 1-1 0V6.707L6.354 7.854a.5.5 0 1 1-.708-.708z"
+                      d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"
                     />
                     <path
-                      d="M4.406 3.342A5.53 5.53 0 0 1 8 2c2.69 0 4.923 2 5.166 4.579C14.758 6.804 16 8.137 16 9.773 16 11.569 14.502 13 12.687 13H3.781C1.708 13 0 11.366 0 9.318c0-1.763 1.266-3.223 2.942-3.593.143-.863.698-1.723 1.464-2.383m.653.757c-.757.653-1.153 1.44-1.153 2.056v.448l-.445.049C2.064 6.805 1 7.952 1 9.318 1 10.785 2.23 12 3.781 12h8.906C13.98 12 15 10.988 15 9.773c0-1.216-1.02-2.228-2.313-2.228h-.5v-.5C12.188 4.825 10.328 3 8 3a4.53 4.53 0 0 0-2.941 1.1z"
+                      d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"
                     />
                   </svg>
-                  <h4 class="text-muted">Drop image here</h4>
-                </div>
-              </div>
-
-              <div class="col-12 col-xl-7">
-                <div class="card rounded-4">
-                  <div class="card-body">
-                    <div class="row g-3">
-                      <div class="col-12">
-                        <label class="form-label fw-semibold">Title</label>
-                        <input
-                          type="text"
-                          class="form-control"
-                          placeholder="Image title"
-                        />
-                      </div>
-                      <div class="col-12">
-                        <label class="form-label fw-semibold"
-                          >Description</label
-                        >
-                        <textarea
-                          class="form-control"
-                          rows="3"
-                          placeholder="Image description"
-                        ></textarea>
-                      </div>
-
-                      <div class="col-md-6">
-                        <label class="form-label fw-semibold">Category</label>
-                        <select class="form-select">
-                          <option>Australia</option>
-                          <option>Nature</option>
-                          <option>Wallpapers</option>
-                          <option>Lifestyle</option>
-                          <option>Food</option>
-                          <option>Animals</option>
-                          <option>Architecture</option>
-                          <option>People</option>
-                          <option>Travel</option>
-                        </select>
-                      </div>
-                      <div class="col-md-6">
-                        <label class="form-label fw-semibold">License</label>
-                        <div class="d-flex flex-wrap gap-2">
-                          <button
-                            class="btn btn-outline-secondary btn-sm btn-chip active"
-                            type="button"
-                          >
-                            Commercial
-                          </button>
-                          <button
-                            class="btn btn-outline-secondary btn-sm btn-chip"
-                            type="button"
-                          >
-                            Free
-                          </button>
-                        </div>
-                      </div>
-
-                      <div class="col-md-6">
-                        <label class="form-label fw-semibold">Resolution</label>
-                        <select class="form-select">
-                          <option>4K (3840×2160)</option>
-                          <option>HD (1920×1080)</option>
-                          <option>Square (2048×2048)</option>
-                        </select>
-                      </div>
-                      <div class="col-md-6">
-                        <label class="form-label fw-semibold">Format</label>
-                        <select class="form-select">
-                          <option>JPG</option>
-                          <option>PNG</option>
-                          <option>WEBP</option>
-                        </select>
-                      </div>
-
-                      <div class="col-md-6">
-                        <label class="form-label fw-semibold">Price</label>
-                        <div class="input-group">
-                          <span class="input-group-text">$</span>
-                          <input
-                            type="number"
-                            class="form-control"
-                            placeholder="5.99"
-                          />
-                        </div>
-                      </div>
-                      <div class="col-md-6">
-                        <label class="form-label fw-semibold"
-                          >Orientation</label
-                        >
-                        <select class="form-select">
-                          <option>Landscape</option>
-                          <option>Portrait</option>
-                          <option>Square</option>
-                        </select>
-                      </div>
-
-                      <div class="col-12">
-                        <label class="form-label fw-semibold">Tags</label>
-                        <input
-                          type="text"
-                          class="form-control"
-                          placeholder="#Australia, #Nature, #Wallpapers"
-                        />
-                      </div>
-
-                      <div class="col-12 d-flex gap-2">
-                        <button class="btn btn-dark w-100" type="button">
-                          Upload Item
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-            <div class="d-flex flex-wrap gap-2 align-items-center my-2">
-              <div class="ms-auto d-flex gap-2 mt-4">
-                <select class="form-select form-select-sm">
-                  <option>Uploaded</option>
-                </select>
-                <input
-                  type="search"
-                  class="form-control form-control-sm"
-                  placeholder="Search items"
-                />
-              </div>
-            </div>
-
-            <div class="table-responsive">
-              <table class="table table-md align-middle">
-                <thead class="table-light">
-                  <tr>
-                    <th style="width: 48px">
-                      <input class="form-check-input" type="checkbox" />
-                    </th>
-                    <th>Item</th>
-                    <th>Category</th>
-                    <th>License</th>
-                    <th class="text-end">Price</th>
-                    <th class="text-center">Views</th>
-                    <th class="text-center">Downloads</th>
-                    <th>Status</th>
-                    <th class="text-end">Updated</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><input class="form-check-input" type="checkbox" /></td>
-                    <td>
-                      <div class="d-flex align-items-center gap-1" style="min-width:0;">
-                        <div class="flex-shrink-0" style="width:40px;height:30px;">
-                          <img src="./img/gallery_1.jpg"
-                              class="w-100 h-100 object-fit-contain d-block" alt="Art work 1">
-                        </div>
-                        <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">Art work 1</p>
-                      </div>
-                    </td>
-                    <td>Wallpapers</td>
-                    <td>
-                      <span class="badge text-bg-dark">Commercial</span>
-                    </td>
-                    <td class="text-end">$7.99</td>
-                    <td class="text-center">12,090</td>
-                    <td class="text-center">406</td>
-                    <td>
-                      <span class="status-dot status-published me-1"></span
-                      ><span class="small">Uploaded</span>
-                    </td>
-                    <td class="text-end small text-muted">2 days ago</td>
-                    <td class="text-end">
-                      <button class="btn btn-outline-secondary btn-sm" type="button">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
-                          <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
-                          <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
-                        </svg>
-                      </button>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td><input class="form-check-input" type="checkbox" /></td>
-                   <td>
-                      <div class="d-flex align-items-center gap-1" style="min-width:0;">
-                        <div class="flex-shrink-0" style="width:40px;height:30px;">
-                          <img src="./img/gallery_5.jpg"
-                              class="w-100 h-100 object-fit-contain d-block" alt="Art work 5">
-                        </div>
-                        <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">Art work 5</p>
-                      </div>
-                    </td>
-                    <td>Architecture</td>
-                    <td>
-                      <span class="badge text-bg-secondary"
-                        >Free</span
-                      >
-                    </td>
-                    <td class="text-end">$0</td>
-                    <td class="text-center">8,431</td>
-                    <td class="text-center">211</td>
-                    <td>
-                      <span class="status-dot status-draft me-1"></span
-                      ><span class="small">Uploaded</span>
-                    </td>
-                    <td class="text-end small text-muted">5 days ago</td>
-                    <td class="text-end">
-                      <button class="btn btn-outline-secondary btn-sm" type="button">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
-                          <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
-                          <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
-                        </svg>
-                      </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-          </section>
-        </div>
-      </div>
-    </main>
-
-    <footer class="bg-light border-top mt-5">
-      <div class="container py-4">
-        <div class="row gy-3">
-          <div class="col-md">
-            <div class="small">
-              <a href="#" class="link-secondary">Licensing</a> ·
-              <a href="#" class="link-secondary">Accessibility</a> ·
-              <a href="#" class="link-secondary">Terms</a> ·
-              <a href="#" class="link-secondary">Contact</a>
-            </div>
-            <div class="text-muted small mt-1">
-              ©2025 JU YEON SEO · Images from Unsplash
-            </div>
-          </div>
-        </div>
-      </div>
-    </footer>
-  </body>
-</html>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %} {% else %}
+          <tr>
+            <td colspan="6" class="text-center text-muted py-5">
+              You haven’t uploaded anything yet.
+            </td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+{% endblock %}
