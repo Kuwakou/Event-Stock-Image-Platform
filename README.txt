@@ -8,13 +8,13 @@ Vendors can upload and tag new images, set license types (e.g., free, editorial,
 🔍 Discover event photos with search & filters
 📷 View detailed image metadata
 🛒 Add to cart and download after secure checkout
-☁️ Vendors upload and manage their gallery
+📊 Vendors manage their gallery (Dashboard)
 👤 Role-based access for admins, vendors, and users
 🎨 Responsive UI
 
 💻 Tech Stack
 - Frontend: HTML5, CSS3, Bootstrap
-- Backend: Flask, Jinja
+- Backend: Flask, Jinja2
 - Database: MySQL
 
 📋 Setup & Run Instructions

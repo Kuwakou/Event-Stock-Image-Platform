@@ -18,7 +18,8 @@ DROP TABLE IF EXISTS users;
 -- USERS
 CREATE TABLE users (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(100) NOT NULL,
+  firstName VARCHAR(100),
+  surname VARCHAR(100),
   email VARCHAR(100) UNIQUE NOT NULL,
   password_hash VARCHAR(255),
   role ENUM('admin', 'vendor', 'customer') NOT NULL,
@@ -47,6 +48,7 @@ CREATE TABLE images (
   price DECIMAL(10,2),
   event_id INT NOT NULL,
   uploader_id INT,
+  url VARCHAR(50),
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE RESTRICT,
   FOREIGN KEY (uploader_id) REFERENCES users(id) ON DELETE SET NULL
 );
@@ -150,6 +152,10 @@ CREATE TABLE payments (
   method VARCHAR(50),
   status VARCHAR(50),
   paid_at DATE,
+  accout_name VARCHAR(100),
+  card_number VARCHAR(20),
+  expiry_date VARCHAR(10),
+  cvv VARCHAR(5),
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
 CREATE INDEX idx_payments_order_id ON payments(order_id);
@@ -157,19 +163,19 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 -- SAMPLE DATA INSERTS
 
 -- USERS 
-INSERT INTO users (id, name, email, role) VALUES
-(1, 'Ada Admin', 'ada.admin@example.com', 'admin'),
-(2, 'Nolan Admin', 'nolan.admin@example.com', 'admin'),
-(3, 'Vera Vendor', 'vera.vendor@example.com', 'vendor'),
-(4, 'Omar Vendor', 'omar.vendor@example.com', 'vendor'),
-(5, 'Chloe Customer', 'chloe.customer@example.com', 'customer'),
-(6, 'Ben Customer', 'ben.customer@example.com', 'customer');
+INSERT INTO users (id, firstName, surname, email, role) VALUES
+(1, 'Ada', 'Bell', 'ada.bell@example.com','admin'),
+(2, 'Nolan', 'Smith', 'nolan.smith@example.com', 'admin'),
+(3, 'Vera', 'Martinez', 'vera.martinez@example.com', 'vendor'),
+(4, 'Omar', 'Gabi', 'omar.gabi@example.com', 'vendor'),
+(5, 'Chloe', 'Will', 'chloe.will@example.com', 'customer'),
+(6, 'Ben', 'Johnson', 'ben.johnson@example.com', 'customer');
 
 -- EVENTS
 INSERT INTO events (id, name, event_date, location, description) VALUES
-(1, 'Brisbane Festival', '2025-09-07', 'South Bank, Brisbane', 'City-wide cultural festival featuring music and fireworks.'),
-(2, 'QUT Open Day', '2025-08-10', 'QUT Gardens Point', 'University open day with campus tours.'),
-(3, 'Riverfire', '2025-09-28', 'Brisbane River', 'Fireworks and drone show over the river.');
+(1, 'Tourism', '2025-09-07', 'Australia', 'The best view in Australia.'),
+(2, 'Photography Contest', '2025-08-10', 'QUT Campus', 'Public photographic contest in QUT.'),
+(3, 'WorldTour', '2025-09-28', 'Worldwide', 'Every corner in the world.');
 
 -- CATEGORIES
 INSERT INTO categories (id, name) VALUES
@@ -182,27 +188,27 @@ INSERT INTO licenses (id, type, terms) VALUES
 (3, 'editorial', 'Editorial use in news and blogs only.');
 
 -- IMAGES
-INSERT INTO images (id, title, description, resolution, format, uploaded_at, price, event_id, uploader_id) VALUES
-(1, 'River Sunset', 'Sunset over Brisbane River', '4000x2667', 'jpg', '2025-09-01', 9.99, 1, 3),
-(2, 'City Skyline', 'Brisbane skyline at blue hour', '4096x2731', 'jpg', '2025-09-01', 12.0, 1, 3),
-(3, 'Festival Crowd', 'Crowd enjoying live music', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4),
-(4, 'Lantern Installation', 'Art installation glowing at night', '4032x2268', 'jpg', '2025-09-07', 10.0, 1, 4),
-(5, 'South Bank Arbour', 'Bougainvillea-covered arbour', '4000x2667', 'jpg', '2025-08-12', 8.5, 2, 3),
-(6, 'Campus Lawn', 'Students on the lawn at QUT', '4000x2667', 'jpg', '2025-08-10', 7.5, 2, 3),
-(7, 'Library Atrium', 'Modern interior architecture', '4096x2731', 'jpg', '2025-08-10', 9.0, 2, 4),
-(8, 'Graduation Toss', 'Grads tossing caps', '4000x2667', 'jpg', '2025-07-15', 12.0, 2, 4),
-(9, 'Drone Formation', 'Drone show over the river', '3840x2160', 'jpg', '2025-09-28', 13.5, 3, 3),
-(10, 'Fireworks Burst', 'Long exposure fireworks', '6000x4000', 'jpg', '2025-09-28', 14.0, 3, 3),
-(11, 'Riverside Path', 'Joggers in the morning light', '4000x2667', 'jpg', '2025-07-30', 6.99, 1, 4),
-(12, 'Story Bridge', 'Iconic bridge at dusk', '4096x2731', 'jpg', '2025-07-30', 9.99, 1, 4),
-(13, 'Market Stalls', 'Night market stalls', '4000x2667', 'jpg', '2025-09-06', 8.0, 1, 3),
-(14, 'Botanic Gardens', 'Palm avenue', '4000x2667', 'jpg', '2025-08-05', 7.25, 2, 3),
-(15, 'Museum Facade', 'Queensland Museum exterior', '4096x2731', 'jpg', '2025-08-05', 8.75, 2, 4);
+INSERT INTO images (id, title, description, resolution, format, uploaded_at, price, event_id, uploader_id, url) VALUES
+(1, 'Polar Bear', 'Polar Bear in Arctic', '4000x2667', 'jpg', '2025-09-01', 9.99, 2, 3, 'img/category_animals.jpg'),
+(2, 'White Building', 'Beautiful Architecture', '4096x2731', 'jpg', '2025-09-01', 12.0, 2, 3, 'img/category_architecture.jpg'),
+(3, 'Festival Crowd', 'Sydney Opera', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4, 'img/category_australia.jpg'),
+(4, 'Healthy Food', 'The picture of healthy food', '4032x2268', 'jpg', '2025-09-07', 10.0, 2, 4, 'img/category_food.jpg'),
+(5, 'Planets', 'The corner in the house', '4000x2667', 'jpg', '2025-08-12', 8.5, 2, 3, 'img/category_lifestyle.jpg'),
+(6, 'Blue Mountain', 'The great mountain view', '4000x2667', 'jpg', '2025-08-10', 7.5, 1, 3, 'img/category_nature.jpg'),
+(7, 'People', 'The crowd of people', '4096x2731', 'jpg', '2025-08-10', 9.0, 2, 4, 'img/category_people.jpg'),
+(8, 'River View', 'The view of river', '4000x2667', 'jpg', '2025-07-15', 12.0, 1, 4, 'img/category_wallpapers.jpg'),
+(9, 'Arts', 'The great arts from a famous artist', '3840x2160', 'jpg', '2025-09-28', 13.5, 2, 3, 'img/gallery_1.jpg'),
+(10, 'Ocean View', 'Ocean view in Australia', '6000x4000', 'jpg', '2025-09-28', 14.0, 3, 3, 'img/gallery_2.jpg'),
+(11, 'Wallpaper', 'Classic style of the wallpaper', '4000x2667', 'jpg', '2025-07-30', 6.99, 2, 4, 'img/gallery_3.jpg'),
+(12, 'Aurora', 'Aurora in Tasmina', '4096x2731', 'jpg', '2025-07-30', 9.99, 3, 4, 'img/gallery_4.jpg'),
+(13, 'Geometry', 'Geometry for the wallpaper', '4000x2667', 'jpg', '2025-09-06', 8.0, 2, 3, 'img/gallery_5.jpg'),
+(14, 'White Curtain', 'The white world', '4000x2667', 'jpg', '2025-08-05', 7.25, 2, 3, 'img/gallery_6.jpg'),
+(15, 'River Side', 'Calm in the river', '4096x2731', 'jpg', '2025-08-05', 8.75, 3, 4, 'img/gallery_7.jpg');
 
 -- IMAGE CATEGORIES
 INSERT INTO image_category (image_id, category_id) VALUES
-(1,1),(1,5),(2,2),(2,4),(3,3),(4,3),(4,4),(5,2),(6,1),(7,2),
-(8,3),(9,3),(9,4),(10,3),(10,4),(11,1),(12,2),(13,3),(14,1),(15,2);
+(1,1),(1,5),(2,2),(2,5),(3,3),(3,4),(4,5),(5,1),(6,1),(7,5),
+(8,1),(9,3),(10,1),(10,5),(11,2),(12,1),(12,4),(13,3),(14,3),(15,1);
 
 -- IMAGE LICENSES
 INSERT INTO image_license (image_id, license_id) VALUES
@@ -236,7 +242,7 @@ INSERT INTO order_items (order_id, image_id, license_id, price, quantity) VALUES
 (3,5,2,11.00,1);
 
 -- PAYMENTS
-INSERT INTO payments (id, order_id, amount, method, status, paid_at) VALUES
-(1,1,21.49,'credit_card','paid','2025-09-21'),
-(2,2,26.99,'paypal','paid','2025-09-23'),
-(3,3,20.99,'bank_transfer','paid','2025-09-25');
+INSERT INTO payments (id, order_id, amount, method, status, paid_at, accout_name, card_number, expiry_date, cvv) VALUES
+(1,1,21.49,'credit_card','paid','2025-09-21','Ada Bell','4242 4242 4242 4242','12/2034','123'),
+(2,2,26.99,'paypal','paid','2025-09-23','Nolan Smith','5555 5555 5555 4444','12/2034','123'),
+(3,3,20.99,'bank_transfer','paid','2025-09-25','Vera Martinez','3782 822463 10005','12/2034','123');

@@ -1,5 +1,26 @@
-from dataclasses import dataclass, field
 from typing import Optional, List
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import List
+from enum import Enum
+from uuid import uuid4
+
+
+@dataclass
+class UserInfo:
+    id: str
+    firstname: str
+    surname: str
+    email: str
+
+
+@dataclass
+class UserAccount:
+    username: str
+    password: str
+    email: str
+    info: UserInfo
+
 
 @dataclass
 class Image:
