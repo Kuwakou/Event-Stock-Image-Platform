@@ -1,3 +1,4 @@
+# project/__init__.py
 import os
 from flask import Flask, session
 from flask_mysqldb import MySQL
@@ -16,6 +17,11 @@ def _fetch_categories():
     cur.execute("SELECT * FROM categories ORDER BY name")
     categories = [row['name'] for row in cur.fetchall()]
     return categories
+
+# create extension without binding to an app yet
+bootstrap = Bootstrap5()
+database = None
+
 
 def create_app():
     app = Flask(
