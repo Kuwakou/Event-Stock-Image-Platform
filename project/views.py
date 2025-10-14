@@ -76,8 +76,6 @@ def index():
                        (session['user']['user_id'],))
         user = cursor.fetchone()
         cursor.close()
-    products = get_all_products()
-    return render_template('index.html', user=user)
 
     cur = database.connection.cursor()
     cur.execute("""
@@ -116,7 +114,7 @@ def index():
         csv = row.get('categories_csv')
         row['categories'] = csv.split('||') if csv else []
 
-    return render_template('index.html', items=items)
+    return render_template('index.html', items=items, user=user)
 
 @bp.route("/item/<int:id>")
 def item_detail(id):
