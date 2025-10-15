@@ -1,10 +1,19 @@
 from flask_wtf import FlaskForm
-from wtforms.fields import SubmitField, StringField, PasswordField, SelectField
-from wtforms.fields import TextAreaField, RadioField, DecimalField, IntegerField, FloatField
-from wtforms.fields import DateTimeLocalField
+from wtforms.fields import SubmitField, StringField, PasswordField, SelectField, TextAreaField, DecimalField, IntegerField
 from flask_wtf.file import FileField, FileAllowed
-from wtforms.validators import InputRequired, email
+from wtforms.validators import DataRequired, Length, Optional, NumberRange, InputRequired, email
+from flask_wtf.file import FileField, FileRequired, FileAllowed
 
+_stripper = lambda v: v.strip() if isinstance(v, str) else v
+
+ALLOWED = ['jpg','jpeg','png','webp','gif']
+resolutions = [
+        ('6000x4000','6000x4000'),
+        ('4096x2731','4096x2731'),
+        ('4000x2667','4000x2667'),
+        ('3840x2160','3840x2160'),
+        ('2048x2048','2048x2048'),
+    ]
 
 class LoginForm(FlaskForm):
     """Form for user login."""
@@ -41,20 +50,6 @@ class AddItemForm(FlaskForm):
     item_camera = StringField('Camera Model', validators=[InputRequired()])
     item_license = StringField('License', validators=[InputRequired()])
     tour_submit = SubmitField("Add Item")
-from wtforms import StringField, TextAreaField, SelectField, DecimalField, SubmitField
-from wtforms.validators import DataRequired, Length, Optional, NumberRange
-from flask_wtf.file import FileField, FileRequired, FileAllowed
-
-_stripper = lambda v: v.strip() if isinstance(v, str) else v
-
-ALLOWED = ['jpg','jpeg','png','webp','gif']
-resolutions = [
-        ('6000x4000','6000x4000'),
-        ('4096x2731','4096x2731'),
-        ('4000x2667','4000x2667'),
-        ('3840x2160','3840x2160'),
-        ('2048x2048','2048x2048'),
-    ]
 
 class VendorUploadFormDB(FlaskForm):
     title = StringField(
