@@ -90,7 +90,12 @@
                 />
               </svg>
             </a>
-            <a class="btn" href="#" aria-label="Checkout">
+            <a
+            class="btn"
+            href="{{ url_for('main.checkout') }}"
+            aria-label="Checkout"
+            >
+
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="22"
@@ -141,7 +146,7 @@
         {% if messages %}
             {% for category, message in messages %}
                 <div class="alert alert-{{category}} alert-dismissible fade show" role="alert">
-                  {{ message }}
+                  {{ message | safe }}
                   <button  class="btn-close" data-bs-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                   </button> 

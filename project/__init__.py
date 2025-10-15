@@ -21,6 +21,7 @@ def create_app():
     )
   
     app.secret_key = 'BetterSecretNeeded123'
+    
     # MySQL configurations
     app.config['MYSQL_USER'] = 'root'
     app.config['MYSQL_PASSWORD'] = 'Jeonghanwonwoo17'
@@ -29,7 +30,9 @@ def create_app():
     app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
     app.config['MYSQL_PORT'] = 3306 
 
+    app.config['SECRET_KEY'] = 'replace_this_with_a_strong_random_secret'  # production: 環境變數
 
+    
     # 初始化 MySQL 與 Bootstrap
     mysql.init_app(app)
     bootstrap.init_app(app)

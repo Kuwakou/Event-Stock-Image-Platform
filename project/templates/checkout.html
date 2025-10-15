@@ -108,8 +108,8 @@
                 <h4 class="mb-2" a href="{{ url_for('main.get_cart', user_id=user_id) }}">Your Cart ({{ total_items }} item)</h4>
               </td>
               <td>
-                <form action="{{ url_for('main.get_cart', user_id=user_id) }}" method="POST">
-                  <input type="hidden" name="clear_cart" value="{{user_id}}">
+                <form action="{{ url_for('main.clear_cart', user_id=user_id) }}" method="POST">
+                  <input type="hidden" name="clear_cart" >
                   <button class="btn btn-outline-secondary btn-sm" type="submit">Clear Basket</button>
                 </form>
               </td>
@@ -117,13 +117,12 @@
           </tbody>
         </table>
         <div class="table-responsive">
-        <form action = "{{url_for('main.get_cart',user_id=user_id)}}"  method="POST"> 
+         
           <table class="table table-md align-middle">
             <thead class="table-light">
               <tr>
                 <th style="width: 48px">
-                  <!--input class="form-check-input" type="checkbox" /-->
-                </th>
+                <th></th>
                 <th>Item</th>
                 <th>Category</th>
                 <th>License</th>
@@ -136,16 +135,18 @@
             
             <tbody>
             {% for item in cart_item %}
+            <form action = "{{url_for('main.get_cart',user_id=user_id)}}"  method="POST">
             <tr>
-              <td>
+              <!-- <td>
                   <input class="form-check-input" type="checkbox"  value="{{item.image_id}}" name="selected_items" 
                   {% if selected_items and (item.image_id|string in selected_items)%} checked {% endif %}>
-              </td>
-                
+              </td> -->
+              <td style="width: 48px">
+              <td></td>  
               <td>
                 <div class="d-flex align-items-center gap-1" style="min-width:0;">
                   <div class="flex-shrink-0" style="width:40px;height:30px;">
-                      <img src="{{url_for('static',filename='img/'~ item.url ) }}" alt="{{item.title}}" 
+                      <img src="{{url_for('static',filename=item.url ) }}" alt="{{item.title}}" 
                         class="w-100 h-100 object-fit-contain d-block">  <!--TBC for image_url-->
                   </div>     
                   <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">{{item.title}}</p>
@@ -167,37 +168,31 @@
               </td>
 
               <td>${{ item.price }}</td>
-              
+            
               <td>
-                  <form action= "{{url_for('main.remove_item', image_id=item.image_id)}}", method="POST">
                     <input type="hidden" name="image_id" value="{{item.image_id}}">
-                    <button class="btn btn-outline-secondary btn-sm" type="submit">
+                    <button class="btn btn-outline-secondary btn-sm" type="submit" formaction="{{url_for('main.remove_item')}}" formmethod="POST">
                       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
                         <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/>
                         <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/>
                       </svg>
                     </button>
-                  </form>
               </td>
+            </form>
              
             </tr>
             {% endfor %} 
             </tbody>
             <tfoot class="table-light">
-              <!--form action = "{{url_for('main.get_cart',user_id=user_id)}}"  method="POST"-->
               <tr>
-                <!-- 提交按鈕 -->
-                <td colspan="4"></td>
-                <td colspan="2" class="text-end">
-                    <button type="submit" class="btn btn-secondary"  name="update" value="1">
-                      Update
-                    </button>
+                <td colspan="3"></td>
+                <td colspan="4" class="text-end">
                     <strong> Total: $ {{total}}</strong>
                 </td>
               </tr>
             </tfoot>
           </table>
-        </form>
+        
         </div>
       </div>
 
@@ -205,70 +200,112 @@
           <div class="card-body">
             <h5 class="card-title">Order detail</h5>
             <!--update the action and the method with relevant information-->
-            <form action = "{{url_for('main.order',user_id=user_id)}}"  method="POST">   <!--can do checkout after choose this checkbox-->
-            <div class="card p-4 mt-4" style="border-style: dashed;">
-              <div class="row g-3">
-                <div class="col-12">
-                  <label for="name" class="form-label">Name</label>
-                  <input id="name" type="text" class="form-control" placeholder="JU YEON SEO">
-                </div>
+            <form action="{{url_for('main.payment_info', user_id=user_id)}}" method="POST">
+              <div class="card p-4 mt-4" style="border-style: dashed;">
+                  {{ form.hidden_tag() }}
+                    <div class="row g-3">
+                      <div class="col-12">
+                        {{ form.username.label(class="form-label") }}
+                        {{ form.username(class="form-control") }}
+                        {% for err in form.username.errors %}
+                            <small class="text-danger">{{ err }}</small>
+                        {% endfor %}
+                    </div>
 
-                <div class="col-12">
-                  <label for="mobileNumber" class="form-label">Mobile number</label>
-                  <input id="mobileNumber" type="text" class="form-control" placeholder="0466 406 402" inputmode="numeric">
-                </div>
+                    <div class="col-12">
+                        {{ form.phonenumber.label(class="form-label") }}
+                        {{ form.phonenumber(class="form-control") }}
+                        {% for err in form.phonenumber.errors %}
+                            <small class="text-danger">{{ err }}</small>
+                        {% endfor %}
+                    </div>
 
-                <div class="col-12">
-                  <label for="email" class="form-label">Email</label>
-                  <input id="email" type="text" class="form-control" placeholder="JUYEONSE1234@gmail.com" inputmode="numeric">
-                </div>
+                    <div class="col-12">
+                        {{ form.email.label(class="form-label") }}
+                        {{ form.email(class="form-control") }}
+                        {% for err in form.email.errors %}
+                            <small class="text-danger">{{ err }}</small>
+                        {% endfor %}
+                    </div>
+                      
+                    </div>
+                
+                
               </div>
-            </div>
-            <div class="card p-4 mt-4" style="border-style: dashed;">
-              <div class="row g-3">
-                <div class="col-12">
-                  <label for="accName" class="form-label">Account name</label>
-                  <input id="accName" type="text" class="form-control" placeholder="JU YEON SEO">
+              <div class="card p-4 mt-4" style="border-style: dashed;">
+                  
+                <div class="row g-3">
+                  <div class="col-12">
+                      {{ form.accountname.label(class="form-label") }}
+                      {{ form.accountname(class="form-control", placeholder="Your Account Name") }}
+                      {% for err in form.accountname.errors %}
+                          <small class="text-danger">{{ err }}</small>
+                      {% endfor %}
+                  </div>
+                  <div class="col-12">
+                      {{ form.cardnumber.label(class="form-label") }}
+                      {{ form.cardnumber(class="form-control", placeholder="Your Credit Card Number") }}
+                      {% for err in form.cardnumber.errors %}
+                          <small class="text-danger">{{ err }}</small>
+                      {% endfor %}
+                  </div>
+                  <div class="col-12">
+                      {{ form.expiry.label(class="form-label") }}
+                      {{ form.expiry(class="form-control", placeholder="Credit Card Expiry") }}
+                      {% for err in form.expiry.errors %}
+                          <small class="text-danger">{{ err }}</small>
+                      {% endfor %}
+                  </div>
+                  <div class="col-12">
+                      {{ form.cvc.label(class="form-label") }}
+                      {{ form.cvc(class="form-control", placeholder="Credit Card CVC") }}
+                      {% for err in form.cvc.errors %}
+                          <small class="text-danger">{{ err }}</small>
+                      {% endfor %}
+                  </div>
+                  <!-- <div class="col-12">
+                    <label for="accName" class="form-label">Account name</label>
+                    <input id="accName" type="text" class="form-control" placeholder="JU YEON SEO">
+                  </div>
+
+                  <div class="col-12">
+                    <label for="cardNumber" class="form-label">Card number</label>
+                    <input id="cardNumber" type="number" class="form-control" placeholder="1234 5678 9012 3456" inputmode="numeric">
+                  </div>
+
+                  <div class="col-6">
+                    <label for="expiry" class="form-label">Expiry</label>
+                    <input id="expiry" type="text" class="form-control" placeholder="MM / YY" inputmode="numeric">
+                  </div>
+
+                  <div class="col-6">
+                    <label for="cvc" class="form-label">CVC</label>
+                    <input id="cvc" type="text" class="form-control" placeholder="123" inputmode="numeric">
+                  </div> -->
+                </div>
+              
+              </div>
+              <div class="col-12 mt-4">
+                <div class="form-check">
+                    {{ form.agreeterm(class="form-check-input") }}
+                    {{ form.agreeterm.label(class="form-check-label") }}
                 </div>
 
-                <div class="col-12">
-                  <label for="cardNumber" class="form-label">Card number</label>
-                  <input id="cardNumber" type="text" class="form-control" placeholder="1234 5678 9012 3456" inputmode="numeric">
-                </div>
-
-                <div class="col-6">
-                  <label for="expiry" class="form-label">Expiry</label>
-                  <input id="expiry" type="text" class="form-control" placeholder="MM / YY" inputmode="numeric">
-                </div>
-                <div class="col-6">
-                  <label for="cvc" class="form-label">CVC</label>
-                  <input id="cvc" type="text" class="form-control" placeholder="123" inputmode="numeric">
-                </div>
+                <!-- <div class="form-check">
+                  <input class="form-check-input" type="checkbox" id="terms">
+                  <label class="form-check-label" for="terms">I agree to the Terms and License</label>
+                </div> -->
               </div>
-            </div>
-            <div class="col-12 mt-4">
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="terms">
-                <label class="form-check-label" for="terms">I agree to the Terms and License</label>
-              </div>
-            </div>
-            </form>
+            
 
             <div class="d-grid my-3">
               <!--assess to checkout-->
-              
-              <form action= "{{url_for('main.get_download',user_id=user_id)}}" method="POST">
-              <!--打開modal-->
-              <button class="btn btn-dark btn-lg" type="submit" >Check out</button>
-              <!--button class="btn btn-dark btn-lg" type="submit" data-bs-toggle="modal" data-bs-target="#myModal">Check out</button-->
-              <!--/form-->
-              </form>
-
-              
-            
-                                  
-            
+                 <button type="submit" class="btn btn-dark btn-lg mt-3">Check out</button>
+              <!-- <form action= "{{url_for('main.get_download',user_id=user_id)}}" method="POST">
+                <button class="btn btn-dark btn-lg" type="submit" >Check out</button>
+              </form> -->
             </div>
+            </form>
           </div>
         </div>
       {% endblock %}
