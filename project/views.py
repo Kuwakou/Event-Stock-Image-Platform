@@ -323,7 +323,7 @@ def checkout():
 @bp.route("/checkout/<int:user_id>", methods=['GET','POST'])
 def get_cart(user_id):
     # 建立資料庫 cursor
-    cur = mysql.connection.cursor()
+    cur = database.connection.cursor()
     form = CheckoutForm()    #避免payment_info()無法進行, 因為都是render到checkout.html
 
 
@@ -437,7 +437,7 @@ def get_cart(user_id):
             if user_cart:
                 cart_id = user_cart[0]
                 cur.execute("DELETE FROM cart_items WHERE cart_id=%s", (cart_id,))
-                mysql.connection.commit()
+                database.connection.commit()
                 flash("Cart cleared!", "success")
             return redirect(url_for("main.get_cart", user_id=user_id))
     
@@ -470,7 +470,7 @@ def remove_item():
         return redirect(url_for("main.get_cart", user_id=user_id))
     
      # 建立資料庫 cursor
-    cur = mysql.connection.cursor()
+    cur = database.connection.cursor()
 
     #find user's cart
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
@@ -496,7 +496,7 @@ def remove_item():
     if result:   #如果user執行remove鈕後，該圖片會從購物車刪除，若購物車沒有照片，會跳轉到base.html畫面
         cart_id = result['cart_id']
         cur.execute("DELETE FROM cart_items WHERE cart_id = %s AND image_id = %s", (cart_id, images_id))
-        mysql.connection.commit()
+        database.connection.commit()
         
         
         cur.execute("SELECT image_id FROM cart_items WHERE cart_id=%s", (cart_id,))
@@ -527,7 +527,7 @@ def remove_item():
 @bp.route("/checkout/<int:user_id>/clearcart", methods=["GET","POST"])
 def clear_cart(user_id):
     #set up for the database
-    cur=mysql.connection.cursor()
+    cur=database.connection.cursor()
     #clear cart
     if request.method == 'POST':
         cur.execute("SELECT id FROM carts WHERE user_id=%s", (user_id,))
@@ -535,7 +535,7 @@ def clear_cart(user_id):
 
         if user_cart:
             cur.execute("DELETE FROM cart_items WHERE cart_id=%s", (user_cart['id'],))
-            mysql.connection.commit()
+            database.connection.commit()
             flash("Cart cleared!", "success")
             cur.close()
             return redirect(url_for("main.index"))
@@ -551,7 +551,7 @@ def get_download(user_id):
     if request.method == 'POST':
         #user_id =  session.get('user_id')
         #set up for database
-        cur=mysql.connection.cursor()
+        cur=database.connection.cursor()
         
         
         #find user's cart (same with def remove_item())
@@ -643,11 +643,11 @@ def get_download(user_id):
     
 @bp.route("/checkout/<int:user_id>/payment", methods=['GET','POST'])
 def payment_info(user_id):
-    cur=mysql.connection.cursor()
+    cur=database.connection.cursor()
     form = CheckoutForm()
 
     # 從資料庫取得 user_infos
-    cur = mysql.connection.cursor()
+    cur = database.connection.cursor()
     cur.execute("SELECT username, phonenumber, email FROM users WHERE id=%s", (user_id,))
     user_info = cur.fetchone()
     cur.execute("SELECT id FROM carts WHERE user_id=%s", (user_id,))
