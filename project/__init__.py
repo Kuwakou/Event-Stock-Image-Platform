@@ -60,3 +60,19 @@ def create_app():
     app.register_blueprint(vendor_bp, url_prefix="/vendor")
 
     return app
+
+
+
+    '''
+    #test for mysql
+    @app.route('/test')
+    def test_connection():
+        try:
+            cur = mysql.connection.cursor()
+            cur.execute("SELECT VERSION()")
+            version = cur.fetchone()
+            cur.close()
+            return f"Connected to MySQL, version: {version['VERSION()']}"
+        except Exception as e:
+            return f"Failed to connect to MySQL: {e}"
+    '''
