@@ -59,7 +59,7 @@
           <div class="d-none d-lg-flex align-items-center gap-2 ms-auto">
             <a
               class="btn"
-              href="./vendor_gallery.html"
+              href="{{url_for('vendor.my_gallery')}}"
               aria-label="Vendor gallery"
             >
               <svg
@@ -76,7 +76,12 @@
                 />
               </svg>
             </a>
-            <a class="btn" href="./checkout.html" aria-label="Checkout">
+            <a
+            class="btn"
+            href="{{ url_for('main.get_cart', user_id=current_user["id"]) }}"
+            aria-label="Checkout"
+            >
+
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="22"
