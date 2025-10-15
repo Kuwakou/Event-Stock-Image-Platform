@@ -46,7 +46,7 @@ def get_images():
 
 def check_for_user(username, password):
     cursor = database.connection.cursor()
-    cursor.execute("""
+    cursor.execute("""                 
         SELECT id, username, password_hash, email, firstname, surname
         FROM users
         WHERE username = %s AND password_hash = %s

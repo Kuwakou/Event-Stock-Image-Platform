@@ -23,7 +23,8 @@ CREATE TABLE users (
   surname VARCHAR(100),
   email VARCHAR(100) UNIQUE NOT NULL,
   phoneNumber VARCHAR(15),
-  password_hash VARCHAR(255),
+  -- password_hash VARCHAR(255),
+  password VARCHAR(255) NOT NULL,
   role ENUM('admin', 'vendor', 'customer') NOT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -164,13 +165,13 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 -- SAMPLE DATA INSERTS
 
 -- USERS 
-INSERT INTO users (id, username, firstName, surname, email, phoneNumber, role) VALUES
-(1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '+61 410 000 101', 'admin'),
-(2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', '+61 422 345 678', 'admin'),
-(3, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '+61 7 3000 0001', 'vendor'),
-(4, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '+61 7 5522 0002', 'vendor'),
-(5, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com', '+61 409 876 543', 'customer'),
-(6, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '+61 7 4777 0003', 'customer');
+INSERT INTO users (id, username, firstName, surname, email, phoneNumber, password, role) VALUES
+(1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '+61 410 000 101', 'adabell123!','admin'),
+(2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', '+61 422 345 678', 'nolansmith111?','admin'),
+(3, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '+61 7 3000 0001', 'veramartinez222$', 'vendor'),
+(4, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '+61 7 5522 0002', 'omargabi333%', 'vendor'),
+(5, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com', '+61 409 876 543', 'chloewill345&', 'customer'),
+(6, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '+61 7 4777 0003', 'benjohnson555!', 'customer');
 
 -- EVENTS
 INSERT INTO events (id, name, event_date, location, description) VALUES
