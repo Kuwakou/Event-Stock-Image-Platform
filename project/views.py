@@ -11,13 +11,12 @@ from project import database
 import MySQLdb.cursors
 
 bp = Blueprint('main', __name__)
-# Configuration for file uploads
+
 UPLOAD_FOLDER = 'project/static/img'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
-
 
 def login_required(f):
     """Require user to be logged in"""
@@ -111,7 +110,7 @@ def index():
     for row in items:
         csv = row.get('categories_csv')
         row['categories'] = csv.split('||') if csv else []
-
+    print(user)
     return render_template('index.html', items=items, user=user)
 
 @bp.route('/item_details/<int:id>')
@@ -315,10 +314,6 @@ def vendor_management():
 
     return render_template('vendor_management.html', form=form, products=products)
 
-@bp.route("/checkout/")
-def checkout():
-    return render_template("checkout.html")
-
 #show users' cart
 @bp.route("/checkout/<int:user_id>", methods=['GET','POST'])
 def get_cart(user_id):
@@ -330,25 +325,21 @@ def get_cart(user_id):
     #find user's cart
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
+    cur.close()
     
     if not user_cart:
-        cur.close
-        return("Cart is empty!")
-        #flash("Cart is empty!")
-        #return redirect(url_for('main.index'))
+        return render_template("checkout.html", user_id=user_id, form=form)  # 如果沒有cart，回訊息頁面
 
     #get user_infos from user_id--------------------------
     cur.execute("SELECT username, phonenumber, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
     #print(f"user_info={user_info}")
-    print (1)
     
     user_infos={
         'name':user_info['username'],
         'phonenumber':user_info['phonenumber'],
         'email':user_info['email']
     }
-    print(f"user_info={user_infos['name']}")
     #-----------------------------------------------------
 
 
@@ -660,7 +651,6 @@ def payment_info(user_id):
         order_items_info=cur.fetchall()
         print(f"order_items_info={order_items_info}")
     
-    print(1)
     #calcaulte the total_amount
     total_amount=sum([item['price'] for item in order_items_info])
     print(f"total_amount={total_amount}")
@@ -716,38 +706,10 @@ def payment_info(user_id):
         cur.connection.commit()
         flash("付款成功！", "success")
 
-        
-
         return redirect(url_for("main.index"))
-
         
-        
-    print(2)
-   
-
-    # ------------------------------
-   
-
     cur.close()
-    print(4)
-    #--------
-    #6. Insert 每個 Payment
 
-
-
-    # # ------------------------------
-    # # 6. 可選: 刪除已購買的 cart_items
-    # cur.execute(f"DELETE ci FROM cart_items ci JOIN carts c ON ci.cart_id = c.id WHERE c.user_id = %s AND ci.image_id IN ({format_strings})",
-    #             [user_id] + selected_items)
-
-    # mysql.connection.commit()
-    # cur.close()
-
-    # flash(f"Checkout successful! Total: ${total_price}", "success")
-    # return redirect(url_for("main.get_download", user_id=user_id))
-
-    # # GET 顯示頁面
-    # return render_template("checkout.html", user_id=user_id)
     form.username.data = user_info['username']
     form.phonenumber.data=user_info['phonenumber']
     form.email.data=user_info['email']
