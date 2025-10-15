@@ -64,18 +64,31 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+
 @bp.route('/')
 def index():
+    #Get current user if logged in
     user = None
-    if 'logged_in' in session and session['logged_in']:
-        cursor = database.connection.cursor()
-        cursor.execute("SELECT * FROM users WHERE user_id = %s",
-                       (session['user']['user_id'],))
-        user = cursor.fetchone()
-        cursor.close()
+    if session.get('logged_in'):
+        cur_user = database.connection.cursor(MySQLdb.cursors.DictCursor)
+        cur_user.execute(
+            "SELECT * FROM users WHERE user_id = %s",
+            (session['user']['user_id'],)
+        )
+        user = cur_user.fetchone()
+        cur_user.close()
 
-    cur = database.connection.cursor()
-    cur.execute("""
+    #Get search, category filters, and sort option
+    search_query = request.args.get('q', '').strip()
+    category_filter = request.args.get('category', '').strip().lower()
+    sort = request.args.get('sort', 'latest')
+
+    like_query = f"%{search_query}%" if search_query else None
+    category_query = f"%{category_filter}%" if category_filter else None
+
+    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
+
+    base_sql = """
         SELECT
             i.id,
             i.title,
@@ -87,31 +100,83 @@ def index():
             COALESCE(
                 NULLIF(CONCAT_WS(' ',
                     NULLIF(u.firstname, ''),
-                    NULLIF(u.surname,  '')
+                    NULLIF(u.surname, '')
                 ), ''),
                 CONCAT('Vendor #', i.uploader_id)
             ) AS vendor_name,
             e.name AS event_name,
-            GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv
+            GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv,
+            i.views
         FROM images i
         LEFT JOIN users          u  ON u.id = i.uploader_id
         LEFT JOIN events         e  ON e.id = i.event_id
         LEFT JOIN image_category ic ON ic.image_id = i.id
         LEFT JOIN categories     c  ON c.id = ic.category_id
+    """
+
+    filters = []
+    params = []
+
+    if like_query:
+        filters.append("""
+            (
+                i.title LIKE %s OR
+                COALESCE(u.firstname, '') LIKE %s OR
+                COALESCE(u.surname, '') LIKE %s OR
+                e.name LIKE %s OR
+                c.name LIKE %s
+            )
+        """)
+        params += [like_query] * 5
+
+    if category_filter:
+        filters.append("LOWER(c.name) LIKE %s")
+        params.append(category_query)
+
+    if filters:
+        base_sql += " WHERE " + " AND ".join(filters)
+
+    base_sql += """
         GROUP BY
             i.id, i.title, i.price, i.url, i.resolution, i.uploaded_at,
-            i.uploader_id, u.firstname, u.surname, e.name
-        ORDER BY i.uploaded_at DESC, i.id DESC
-    """)
+            i.uploader_id, u.firstname, u.surname, e.name, i.views
+    """
 
+    #Handle sorting
+    if sort == 'popular':
+        base_sql += " ORDER BY i.views DESC, i.uploaded_at DESC"
+    elif sort == 'price-asc':
+        base_sql += " ORDER BY i.price ASC, i.uploaded_at DESC"
+    elif sort == 'price-desc':
+        base_sql += " ORDER BY i.price DESC, i.uploaded_at DESC"
+    else:  # default to 'latest'
+        base_sql += " ORDER BY i.uploaded_at DESC, i.id DESC"
+
+    cur.execute(base_sql, params)
     items = cur.fetchall()
     cur.close()
 
+    #Split categories_csv → list
     for row in items:
         csv = row.get('categories_csv')
         row['categories'] = csv.split('||') if csv else []
-    print(user)
-    return render_template('index.html', items=items, user=user)
+
+    #Get list of all categories for chips
+    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cur.execute("SELECT name FROM categories ORDER BY name")
+    categories = [row['name'] for row in cur.fetchall()]
+    cur.close()
+
+    return render_template(
+        'index.html',
+        items=items,
+        user=user,
+        q=search_query,
+        categories=categories,
+        active_category=category_filter,
+        sort=sort
+    )
+
 
 @bp.route('/item_details/<int:id>')
 def item_detail(id):
