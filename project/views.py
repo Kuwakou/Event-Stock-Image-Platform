@@ -1,27 +1,325 @@
-from flask import Blueprint, render_template, request, session, flash
-from flask import url_for, redirect
-
-
-from project.forms import CheckoutForm
-from project.models import Images, License, Category, Image_category, Image_license
-from project.models import Cart_items, Carts, Order, OrderItem
-from project.models import User, Payment
+from flask import Blueprint, render_template, request, session, flash, redirect, url_for, abort
+from project.models import Images, License, Category, Image_category, Image_license, User, Payment, Image, Cart_items, Carts, Order, OrderItem
 from . import mysql
 from decimal import Decimal
+import os
+from hashlib import sha256
+from .forms import LoginForm, RegisterForm, AddItemForm, CheckoutForm
+from functools import wraps
+from project.db import check_for_user, add_user, get_vendor_products
 from datetime import datetime
+from werkzeug.utils import secure_filename
+from project import database
+import MySQLdb.cursors
 
-#set up Blueprint   
-bp = Blueprint("main", __name__)
+bp = Blueprint('main', __name__)
+# Configuration for file uploads
+UPLOAD_FOLDER = 'project/static/img'
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
+
+if not os.path.exists(UPLOAD_FOLDER):
+    os.makedirs(UPLOAD_FOLDER)
 
 
-#show index.html
-@bp.route("/")
+def login_required(f):
+    """Require user to be logged in"""
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'logged_in' not in session or not session['logged_in']:
+            flash('Please login first', 'warning')
+            return redirect(url_for('main.login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+def role_required(*roles):
+    """Require user to have specific role(s)"""
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            if 'logged_in' not in session or not session['logged_in']:
+                flash('Please login first', 'warning')
+                return redirect(url_for('main.login'))
+
+            user_role = session.get('user', {}).get('role')
+            if user_role not in roles:
+                flash('You do not have permission to access this page', 'error')
+                return redirect(url_for('main.index'))
+
+            return f(*args, **kwargs)
+        return decorated_function
+    return decorator
+
+
+def save_image(image_file):
+    if image_file and allowed_file(image_file.filename):
+        filename = secure_filename(image_file.filename)
+        timestamp = datetime.now().strftime('%Y%m%d%H%M%S')
+        filename = f"{timestamp}_{filename}"
+        filepath = os.path.join(UPLOAD_FOLDER, filename)
+        image_file.save(filepath)
+        return filename
+    return None
+
+
+def allowed_file(filename):
+    ALLOWED_EXTENSIONS = set(['ips'])
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+@bp.route('/')
 def index():
-    return render_template("index.html")
+    user = None
+    if 'logged_in' in session and session['logged_in']:
+        cursor = database.connection.cursor()
+        cursor.execute("SELECT * FROM users WHERE user_id = %s",
+                       (session['user']['user_id'],))
+        user = cursor.fetchone()
+        cursor.close()
 
-# @bp.route("/checkout/")
-# def checkout():
-#     return render_template("checkout.html")
+    cur = database.connection.cursor()
+    cur.execute("""
+        SELECT
+            i.id,
+            i.title,
+            i.price,
+            i.url,
+            i.resolution,
+            i.uploaded_at,
+            i.uploader_id,
+            COALESCE(
+                NULLIF(CONCAT_WS(' ',
+                    NULLIF(u.firstname, ''),
+                    NULLIF(u.surname,  '')
+                ), ''),
+                CONCAT('Vendor #', i.uploader_id)
+            ) AS vendor_name,
+            e.name AS event_name,
+            GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv
+        FROM images i
+        LEFT JOIN users          u  ON u.id = i.uploader_id
+        LEFT JOIN events         e  ON e.id = i.event_id
+        LEFT JOIN image_category ic ON ic.image_id = i.id
+        LEFT JOIN categories     c  ON c.id = ic.category_id
+        GROUP BY
+            i.id, i.title, i.price, i.url, i.resolution, i.uploaded_at,
+            i.uploader_id, u.firstname, u.surname, e.name
+        ORDER BY i.uploaded_at DESC, i.id DESC
+    """)
+
+    items = cur.fetchall()
+    cur.close()
+
+    for row in items:
+        csv = row.get('categories_csv')
+        row['categories'] = csv.split('||') if csv else []
+
+    return render_template('index.html', items=items, user=user)
+
+@bp.route('/item_details/<int:id>')
+def item_detail(id):
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cursor.execute('SELECT * FROM images WHERE id = %s', (id,))
+    row = cursor.fetchone()
+    cursor.execute('SELECT firstname, surname FROM users WHERE id = %s', (row['uploader_id'],))
+    vendor_row = cursor.fetchone()
+    vendor = f"{vendor_row['firstname']} {vendor_row['surname']}"
+    cursor.execute("""SELECT c.name
+        FROM image_category AS ic
+        JOIN categories     AS c ON c.id = ic.category_id
+        WHERE ic.image_id = %s
+        ORDER BY c.name;
+        """, (id,))
+    categories = cursor.fetchall()
+    cursor.close()
+
+    if row is None:
+        abort(404, description="Image not found")
+
+    image = Image(
+        id=row['id'],
+        vendor=vendor,
+        title=row['title'],
+        description=row['description'],
+        categories=categories,
+        resolution=row['resolution'],
+        format=row['format'],
+        file_name=f"{row['id']}.{row['format']}" if row['format'] else None,
+        uploaded_at=row['uploaded_at'],
+        price=row['price'],
+        event_id=row['event_id'],
+        url=row['url'],
+        featured_in=row.get('featured_in') or [],
+        tags=row.get('tags') or [],
+        views=row.get('views'),
+        downloads=row.get('downloads')
+    )
+
+    return render_template('item_details.html', item=image)
+
+@bp.route('/register/', methods=['POST', 'GET'])
+def register():
+    form = RegisterForm()
+    if request.method == 'POST':
+        if form.validate_on_submit():
+            form.password.data = sha256(
+                form.password.data.encode()).hexdigest()
+            # Check if the user already exists
+            user = check_for_user(form.username.data, form.password.data)
+            if user:
+                flash('User already exists', 'error')
+                return redirect(url_for('main.register'))
+            add_user(form)
+            flash('Registration successful!')
+            return redirect(url_for('main.login'))
+
+    return render_template('index.html', form=form)
+
+
+@bp.route('/login/', methods=['POST', 'GET'])
+def login():
+    form = LoginForm()
+
+    if request.method == 'POST':
+        if form.validate_on_submit():
+            form.password.data = sha256(
+                form.password.data.encode()).hexdigest()
+            user, role = check_for_user(form.username.data, form.password.data)
+            if not user:
+
+                flash('Invalid username or password', 'error')
+                return redirect(url_for('main.login'))
+
+            session['user'] = {
+                'user_id': user.info.id,
+                'username': user.username,
+                'firstname': user.info.firstname,
+                'surname': user.info.surname,
+                'email': user.info.email,
+                'role': role,
+                'is_admin': role == 'admin',
+                'is_vendor': role == 'vendor',
+                'is_customer': role == 'customer'
+            }
+            session['logged_in'] = True
+            flash('Login successful!')
+
+            if role == 'admin':
+                return redirect(url_for('main.vendor_management'))
+            elif role == 'vendor':
+                return redirect(url_for('main.vendor_management'))
+            else:
+                return redirect(url_for('main.index'))
+
+    return render_template('index.html', form=form)
+
+
+@bp.route('/logout/')
+def logout():
+    session.pop('user', None)
+    session.pop('logged_in', None)
+    flash('You have been logged out.')
+    return redirect(url_for('main.index'))
+
+# Admin route
+
+
+@bp.route('/admin/')
+@role_required('admin')
+# @only_admins
+def admin():
+    # check if the user is logged in and is an admin
+    if 'user' not in session or session['user']['user_id'] == 0:
+        flash('Please log in before managing orders.', 'error')
+        return redirect(url_for('main.login'))
+    if not session['user']['is_admin']:
+        flash('You do not have permission to manage orders.', 'error')
+        return redirect(url_for('main.index'))
+    # create the forms
+    itemform = AddItemForm()
+
+    return render_template('vendor_management.html', itemform=itemform)
+
+
+@bp.route('/admin/vendor customer/<int:user_id>/delete', methods=['POST'])
+@role_required('admin')
+def delete_user(user_id):
+    cursor = database.connection.cursor()
+    cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
+    users = cursor.fetchone()
+
+    cursor.execute("DELETE FROM users WHERE user_id = %s", (user_id,))
+    database.connection.commit()
+    flash('User deleted successfully', 'success')
+
+    cursor.close()
+    return redirect(url_for('main.vendor_management'))
+
+# vendor route
+
+
+@bp.route('/vendor/management', methods=['GET', 'POST'])
+@role_required('vendor', 'admin')
+def vendor_management():
+    """Unified page for vendor and admin to manage products"""
+    from .forms import AddItemForm
+    form = AddItemForm()
+
+    # Handle product upload (POST request from the form on same page)
+    if form.validate_on_submit():
+        # Handle image upload
+        image_filename = None
+        if form.item_image.data:
+            image_filename = save_image(form.item_image.data)
+
+        cursor = database.connection.cursor()
+        cursor.execute("""
+            INSERT INTO products (name, description, price, stock, image, tags,
+                                location, camera, license, vendor_id, created_at, is_active)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """, (
+            form.item_title.data,
+            form.item_description.data,
+            float(form.item_price.data),
+            form.item_stock.data,
+            image_filename,
+            form.item_tags.data,
+            form.item_location.data,
+            form.item_camera.data,
+            form.item_license.data,
+            session['user']['user_id'],
+            datetime.now(),
+            True
+        ))
+        database.connection.commit()
+        cursor.close()
+        flash('Product added successfully!', 'success')
+        return redirect(url_for('main.vendor_management'))
+
+    # Get products based on role
+    user_id = session['user']['user_id']
+    user_role = session['user']['role']
+
+    if user_role == 'admin':
+        # Admin sees all products
+        cursor = database.connection.cursor()
+        cursor.execute("""
+            SELECT proudct.*, users.username as vendor_name
+            FROM products product
+            JOIN users users ON products.vendor_id = users.user_id
+            ORDER BY products.created_at DESC
+        """)
+        products = cursor.fetchall()
+        cursor.close()
+    else:
+        # Vendor sees only their products
+        products = get_vendor_products(user_id)
+
+    return render_template('vendor_management.html', form=form, products=products)
+
+  @bp.route("/checkout/")
+def checkout():
+    return render_template("checkout.html")
 
 #show users' cart
 @bp.route("/checkout/<int:user_id>", methods=['GET','POST'])
@@ -457,4 +755,3 @@ def payment_info(user_id):
     form.email.data=user_info['email']
     print(user_info['username'])
     return render_template("checkout.html", form=form, user_id=user_id)
-

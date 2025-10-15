@@ -96,40 +96,6 @@ class Carts:
     
     def empty(self):
         self.items = []
-    '''
-    #find user's cart
-    def get_user_cart(self):
-        cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
-        user_cart = cur.fetchone()
-
-
-    def get_image_id(self):
-        cur.execute("SELECT image_id from cart_items WHERE cart_id = %s", (user_cart['id'],))
-        image_id_in_cart= cur.fetchall()
-        image_id_in_cart=list(image_id_in_cart)
-    '''
-    #def calculate_items(self,image_id: int):
-'''
-def get_cart():
-    cart_data = session.get('basket')
-    cart = Carts()
-    if isinstance(cart_data, dict):
-        for item in cart_data.get('items', []):
-            tour = get_tour(item['tour']['id'])
-            if tour:
-                basket.add_item(BasketItem(
-                    id=str(item['id']),
-                    tour=tour,
-                    quantity=item['quantity']
-                ))
-    return basket
-
-
-def remove_from_cart(cart_items_id):
-    cart = get_basket()
-    basket.remove_item(basket_item_id)
-    _save_basket_to_session(basket)
-'''   
 
 @dataclass
 class Order:
@@ -171,9 +137,9 @@ def get_user():
     if user_dict:
         return UserInfo(
             id=str(user_dict['id']),
-            name=user_dict['name'],
+            username=user_dict['username'],
             email=user_dict['email'],
-            #phone=user_dict['phone']
+            phonenumber=user_dict['phonenumber']
         )
     return None
 

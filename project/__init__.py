@@ -1,71 +1,63 @@
+# project/__init__.py
 import os
-from flask import Flask, render_template, session
-from flask_bootstrap import Bootstrap5
+from flask import Flask, session
 from flask_mysqldb import MySQL
+from flask_wtf.csrf import CSRFProtect
+from flask_bootstrap import Bootstrap5
 
-mysql = MySQL()
-bootstrap = Bootstrap5()
-
-
+# Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR   = os.path.join(BASE_DIR, "static")
 
-#create a function that creates a web application
-# a web server will run this web application
+database = MySQL()
+csrf = CSRFProtect()
+bootstrap = Bootstrap5()
+
+def _fetch_categories():
+    cur = database.connection.cursor()
+    cur.execute("SELECT * FROM categories ORDER BY name")
+    categories = [row['name'] for row in cur.fetchall()]
+    return categories
+
 def create_app():
     app = Flask(
         __name__,
         template_folder=TEMPLATE_DIR,
         static_folder=STATIC_DIR,
     )
-  
-    app.secret_key = 'BetterSecretNeeded123'
     
-    # MySQL configurations
-    app.config['MYSQL_USER'] = 'root'
-    app.config['MYSQL_PASSWORD'] = 'Jeonghanwonwoo17'
-    app.config['MYSQL_DB'] = 'ifn582'
-    app.config['MYSQL_HOST'] = 'localhost'
-    app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
-    app.config['MYSQL_PORT'] = 3306 
-
-    app.config['SECRET_KEY'] = 'replace_this_with_a_strong_random_secret'  # production: 環境變數
-
+    app.config.update(
+        SECRET_KEY="G5SECRETKEY",
+        MYSQL_HOST="localhost",
+        MYSQL_USER="root",
+        MYSQL_PASSWORD="adminpassword",
+        MYSQL_DB="IFN582",
+        MYSQL_CURSORCLASS="DictCursor",
+        MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+        UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
+        DEBUG_FAKE_USER_ID=4,
+    )
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+    database.init_app(app)
+    csrf.init_app(app)
     
-    # 初始化 MySQL 與 Bootstrap
-    mysql.init_app(app)
-    bootstrap.init_app(app)
-
-    #importing modules here to avoid circular references, register blueprints of routes
-    from . import views
-    app.register_blueprint(views.bp)
+    @app.context_processor
+    def inject_categories():
+        return dict(categories=_fetch_categories())
     
-  
+    @app.before_request
+    def _inject_fake_user():
+        fake_id = app.config.get("DEBUG_FAKE_USER_ID")
+        if fake_id is not None:
+            session["user_id"] = int(fake_id)
+            session["role"] = "vendor"
 
 
-    @app.get("/")
-    def index():
-        return render_template("index.html")
-    
-    @app.get("/checkout")
-    def checkout():
-        return render_template("checkout.html")
-
-
-
-
-
-
-    #error page
-    @app.errorhandler(404) 
-    # inbuilt function which takes error as parameter 
-    def not_found(e): 
-      return render_template("404.html")
-
-    @app.errorhandler(500)
-    def internal_error(e):
-      return render_template("500.html")
+    from .views import bp as main_bp
+    app.register_blueprint(main_bp)
+    from .vendor import bp as vendor_bp
+    app.register_blueprint(vendor_bp, url_prefix="/vendor")
 
     return app
 
