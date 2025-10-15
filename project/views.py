@@ -11,13 +11,12 @@ from project import database
 import MySQLdb.cursors
 
 bp = Blueprint('main', __name__)
-# Configuration for file uploads
+
 UPLOAD_FOLDER = 'project/static/img'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
-
 
 def login_required(f):
     """Require user to be logged in"""
@@ -111,7 +110,7 @@ def index():
     for row in items:
         csv = row.get('categories_csv')
         row['categories'] = csv.split('||') if csv else []
-
+    print(user)
     return render_template('index.html', items=items, user=user)
 
 @bp.route('/item_details/<int:id>')
@@ -315,10 +314,6 @@ def vendor_management():
 
     return render_template('vendor_management.html', form=form, products=products)
 
-@bp.route("/checkout/")
-def checkout():
-    return render_template("checkout.html")
-
 #show users' cart
 @bp.route("/checkout/<int:user_id>", methods=['GET','POST'])
 def get_cart(user_id):
@@ -330,12 +325,7 @@ def get_cart(user_id):
     #find user's cart
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
-    
-    if not user_cart:
-        cur.close
-        return("Cart is empty!")
-        #flash("Cart is empty!")
-        #return redirect(url_for('main.index'))
+
 
     #get user_infos from user_id--------------------------
     cur.execute("SELECT username, phonenumber, email FROM users WHERE id =%s", (user_id,))

@@ -78,7 +78,7 @@
             </a>
             <a
             class="btn"
-            href="{{ url_for('main.checkout') }}"
+            href="{{ url_for('main.get_cart', user_id=current_user["id"]) }}"
             aria-label="Checkout"
             >
 
