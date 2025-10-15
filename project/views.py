@@ -19,9 +19,9 @@ bp = Blueprint("main", __name__)
 def index():
     return render_template("index.html")
 
-@bp.route("/checkout/")
-def checkout():
-    return render_template("checkout.html")
+# @bp.route("/checkout/")
+# def checkout():
+#     return render_template("checkout.html")
 
 #show users' cart
 @bp.route("/checkout/<int:user_id>", methods=['GET','POST'])
@@ -35,9 +35,9 @@ def get_cart(user_id):
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
     
+    
     if not user_cart:
-        cur.close
-        return("Cart is empty!")
+        return render_template('checkout.html',user_id=user_id,form=form, total_items=0)
         #flash("Cart is empty!")
         #return redirect(url_for('main.index'))
 

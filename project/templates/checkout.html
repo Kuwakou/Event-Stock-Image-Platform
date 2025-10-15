@@ -132,15 +132,16 @@
               </tr>
             </thead>
             <!--show the items in carts-->
+           
             
             <tbody>
             {% for item in cart_item %}
             <form action = "{{url_for('main.get_cart',user_id=user_id)}}"  method="POST">
+
             <tr>
-              <!-- <td>
-                  <input class="form-check-input" type="checkbox"  value="{{item.image_id}}" name="selected_items" 
-                  {% if selected_items and (item.image_id|string in selected_items)%} checked {% endif %}>
-              </td> -->
+              
+                
+              
               <td style="width: 48px">
               <td></td>  
               <td>
@@ -178,9 +179,8 @@
                       </svg>
                     </button>
               </td>
-            </form>
-             
             </tr>
+            </form>
             {% endfor %} 
             </tbody>
             <tfoot class="table-light">
@@ -191,8 +191,12 @@
                 </td>
               </tr>
             </tfoot>
+          </tbody>
           </table>
-        
+          {% if total_items == 0 %}
+            <h4>The cart is empty, please go back to homepage for checking!</h4> <a href="{{ url_for('main.index') }}" class="btn btn-secondary">Home Page</a>
+            {{total}}
+          {% endif %}
         </div>
       </div>
 
