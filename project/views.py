@@ -1,7 +1,5 @@
 from flask import Blueprint, render_template, request, session, flash, redirect, url_for, abort
-from project.models import Images, License, Category, Image_category, Image_license, User, Payment, Image, Cart_items, Carts, Order, OrderItem
-from . import mysql
-from decimal import Decimal
+from project.models import Image
 import os
 from hashlib import sha256
 from .forms import LoginForm, RegisterForm, AddItemForm, CheckoutForm
@@ -13,13 +11,12 @@ from project import database
 import MySQLdb.cursors
 
 bp = Blueprint('main', __name__)
-# Configuration for file uploads
+
 UPLOAD_FOLDER = 'project/static/img'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
-
 
 def login_required(f):
     """Require user to be logged in"""
@@ -113,7 +110,7 @@ def index():
     for row in items:
         csv = row.get('categories_csv')
         row['categories'] = csv.split('||') if csv else []
-
+    print(user)
     return render_template('index.html', items=items, user=user)
 
 @bp.route('/item_details/<int:id>')
@@ -317,15 +314,11 @@ def vendor_management():
 
     return render_template('vendor_management.html', form=form, products=products)
 
-  @bp.route("/checkout/")
-def checkout():
-    return render_template("checkout.html")
-
 #show users' cart
 @bp.route("/checkout/<int:user_id>", methods=['GET','POST'])
 def get_cart(user_id):
     # 建立資料庫 cursor
-    cur = mysql.connection.cursor()
+    cur = database.connection.cursor()
     form = CheckoutForm()    #避免payment_info()無法進行, 因為都是render到checkout.html
 
 
@@ -335,7 +328,8 @@ def get_cart(user_id):
     
     
     if not user_cart:
-        return render_template('checkout.html',user_id=user_id,form=form, total_items=0)
+        cur.close
+        return("Cart is empty!")
         #flash("Cart is empty!")
         #return redirect(url_for('main.index'))
 
@@ -343,14 +337,12 @@ def get_cart(user_id):
     cur.execute("SELECT username, phonenumber, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
     #print(f"user_info={user_info}")
-    print (1)
     
     user_infos={
         'name':user_info['username'],
         'phonenumber':user_info['phonenumber'],
         'email':user_info['email']
     }
-    print(f"user_info={user_infos['name']}")
     #-----------------------------------------------------
 
 
@@ -439,7 +431,7 @@ def get_cart(user_id):
             if user_cart:
                 cart_id = user_cart[0]
                 cur.execute("DELETE FROM cart_items WHERE cart_id=%s", (cart_id,))
-                mysql.connection.commit()
+                database.connection.commit()
                 flash("Cart cleared!", "success")
             return redirect(url_for("main.get_cart", user_id=user_id))
     
@@ -472,7 +464,7 @@ def remove_item():
         return redirect(url_for("main.get_cart", user_id=user_id))
     
      # 建立資料庫 cursor
-    cur = mysql.connection.cursor()
+    cur = database.connection.cursor()
 
     #find user's cart
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
@@ -498,7 +490,7 @@ def remove_item():
     if result:   #如果user執行remove鈕後，該圖片會從購物車刪除，若購物車沒有照片，會跳轉到base.html畫面
         cart_id = result['cart_id']
         cur.execute("DELETE FROM cart_items WHERE cart_id = %s AND image_id = %s", (cart_id, images_id))
-        mysql.connection.commit()
+        database.connection.commit()
         
         
         cur.execute("SELECT image_id FROM cart_items WHERE cart_id=%s", (cart_id,))
@@ -529,7 +521,7 @@ def remove_item():
 @bp.route("/checkout/<int:user_id>/clearcart", methods=["GET","POST"])
 def clear_cart(user_id):
     #set up for the database
-    cur=mysql.connection.cursor()
+    cur=database.connection.cursor()
     #clear cart
     if request.method == 'POST':
         cur.execute("SELECT id FROM carts WHERE user_id=%s", (user_id,))
@@ -537,7 +529,7 @@ def clear_cart(user_id):
 
         if user_cart:
             cur.execute("DELETE FROM cart_items WHERE cart_id=%s", (user_cart['id'],))
-            mysql.connection.commit()
+            database.connection.commit()
             flash("Cart cleared!", "success")
             cur.close()
             return redirect(url_for("main.index"))
@@ -553,7 +545,7 @@ def get_download(user_id):
     if request.method == 'POST':
         #user_id =  session.get('user_id')
         #set up for database
-        cur=mysql.connection.cursor()
+        cur=database.connection.cursor()
         
         
         #find user's cart (same with def remove_item())
@@ -645,11 +637,11 @@ def get_download(user_id):
     
 @bp.route("/checkout/<int:user_id>/payment", methods=['GET','POST'])
 def payment_info(user_id):
-    cur=mysql.connection.cursor()
+    cur=database.connection.cursor()
     form = CheckoutForm()
 
     # 從資料庫取得 user_infos
-    cur = mysql.connection.cursor()
+    cur = database.connection.cursor()
     cur.execute("SELECT username, phonenumber, email FROM users WHERE id=%s", (user_id,))
     user_info = cur.fetchone()
     cur.execute("SELECT id FROM carts WHERE user_id=%s", (user_id,))
@@ -662,7 +654,6 @@ def payment_info(user_id):
         order_items_info=cur.fetchall()
         print(f"order_items_info={order_items_info}")
     
-    print(1)
     #calcaulte the total_amount
     total_amount=sum([item['price'] for item in order_items_info])
     print(f"total_amount={total_amount}")
@@ -718,38 +709,10 @@ def payment_info(user_id):
         cur.connection.commit()
         flash("付款成功！", "success")
 
-        
-
         return redirect(url_for("main.index"))
-
         
-        
-    print(2)
-   
-
-    # ------------------------------
-   
-
     cur.close()
-    print(4)
-    #--------
-    #6. Insert 每個 Payment
 
-
-
-    # # ------------------------------
-    # # 6. 可選: 刪除已購買的 cart_items
-    # cur.execute(f"DELETE ci FROM cart_items ci JOIN carts c ON ci.cart_id = c.id WHERE c.user_id = %s AND ci.image_id IN ({format_strings})",
-    #             [user_id] + selected_items)
-
-    # mysql.connection.commit()
-    # cur.close()
-
-    # flash(f"Checkout successful! Total: ${total_price}", "success")
-    # return redirect(url_for("main.get_download", user_id=user_id))
-
-    # # GET 顯示頁面
-    # return render_template("checkout.html", user_id=user_id)
     form.username.data = user_info['username']
     form.phonenumber.data=user_info['phonenumber']
     form.email.data=user_info['email']
