@@ -1,7 +1,5 @@
 from flask import Blueprint, render_template, request, session, flash, redirect, url_for, abort
-from project.models import Images, License, Category, Image_category, Image_license, User, Payment, Image, Cart_items, Carts, Order, OrderItem
-from . import mysql
-from decimal import Decimal
+from project.models import Image
 import os
 from hashlib import sha256
 from .forms import LoginForm, RegisterForm, AddItemForm, CheckoutForm
@@ -317,7 +315,7 @@ def vendor_management():
 
     return render_template('vendor_management.html', form=form, products=products)
 
-  @bp.route("/checkout/")
+@bp.route("/checkout/")
 def checkout():
     return render_template("checkout.html")
 
