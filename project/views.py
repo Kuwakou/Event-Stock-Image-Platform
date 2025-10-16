@@ -317,91 +317,57 @@ def vendor_management():
 #show users' cart
 @bp.route("/checkout/<int:user_id>", methods=['GET','POST'])
 def get_cart(user_id):
-    # 建立資料庫 cursor
+    # set database
     cur = database.connection.cursor()
-    form = CheckoutForm()    #避免payment_info()無法進行, 因為都是render到checkout.html
-
+    form = CheckoutForm()    
 
     #find user's cart
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
     
-    
     if not user_cart:
-        cur.close
-        return("Cart is empty!")
-        #flash("Cart is empty!")
-        #return redirect(url_for('main.index'))
-
+        return render_template('checkout.html',user_id=user_id,form=form, total_items=0)
+    
     #get user_infos from user_id--------------------------
     cur.execute("SELECT username, phonenumber, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
-    #print(f"user_info={user_info}")
     
     user_infos={
         'name':user_info['username'],
         'phonenumber':user_info['phonenumber'],
         'email':user_info['email']
     }
-    #-----------------------------------------------------
-
 
     #find cart items
     cur.execute("SELECT image_id from cart_items WHERE cart_id = %s", (user_cart['id'],))
     image_id_in_cart= cur.fetchall()
     image_id_in_cart=list(image_id_in_cart)
-    #print(image_id_in_cart)            #Result: [{'image_id': 1}, {'image_id': 3}]
-    #print(type(image_id_in_cart))      #Result: <class 'list'> 
 
-    
-    # -------------------------------
-    # 如果是 POST，取得勾選的 items
-    
-    if request.method == 'POST':
-        selected_items = request.form.getlist('selected_items')
-        session['selected_items'] = selected_items
-        return redirect(url_for("main.get_cart", user_id=user_id))
-
-    # -------------------------------
-    # 3. 從 session 取回已勾選項目
-    selected_items = session.get('selected_items', [])
-
-    
-
-    #integrate details of images
+    #set parameter
     cart_details=[]
     total = 0
     total_items=0
 
-
+    #integrate details of images
     for ci in image_id_in_cart:
-        #print(ci['image_id'])   #Result: 1 , 3
-        #find the license for the image (TBC for the data)
+        #collect license_id
         cur.execute("SELECT license_id FROM image_license WHERE image_id = %s", (ci['image_id'],))
         licenseID=cur.fetchall()
-        #print(licenseID)
+        #collect license type
         for lid in licenseID:
             cur. execute("SELECT type FROM licenses WHERE id = %s", (lid['license_id'],))
             licenseName=cur.fetchall()
-            #print(licenseName)    #Result:({'license_id': 1}, {'license_id': 2})　　
-                                #Result:　({'license_id': 2},)
-        
+ 
         cur.execute("SELECT category_id FROM image_category WHERE image_id = %s", (ci['image_id'],))
         typeID = cur.fetchall()
         for ti in typeID:
             cur.execute("SELECT name FROM categories WHERE id = %s", (ti['category_id'],))
             typeName=cur.fetchall()
-            #print(typeName)
-        #print(typeID)       #Result: ({'category_id': 3}, {'category_id': 4})
+
        
         cur.execute("SELECT * FROM images WHERE id = %s", (ci['image_id'],))
         Image_info = cur.fetchall()
-        #print(Image_info)    #Result: ({'id': 3, 'title': 'Festival Crowd', 'description': 'Sydney Opera', 'resolution': '3840x2160', 'format': 'jpg', 'uploaded_at': datetime.date(2025, 9, 7), 'price': Decimal('11.50'), 'event_id': 1, 'uploader_id': 4, 'url': 'category_australia.jpg'},)
-        #Image_info_dict=dict(Image_info)
-        #Image_info_dict.append(typeName, licenseName)
-        #print(f"Image_info={Image_info}")
-        
-        #build cart items details
+
         cart_item_clean=[]
         
         for item in Image_info:
@@ -417,66 +383,35 @@ def get_cart(user_id):
         cart_details.append (cart_item_clean)
         total_items +=1      #TBC 
         total += item['price']
-
-          
-    #清空購物車-------------------------------------
-    if request.method == 'POST':
-        print("POST RECEIVED!")
-        clear_cart_user_id = request.form.get('clear_cart')  # 從 hidden input 拿到 user_id
-        print("clear_cart_user_id =", clear_cart_user_id)
-        if clear_cart_user_id:
-            # 查詢這個使用者的 cart
-            cur.execute("SELECT id FROM carts WHERE user_id=%s", (clear_cart_user_id,))
-            user_cart = cur.fetchone()
-            if user_cart:
-                cart_id = user_cart[0]
-                cur.execute("DELETE FROM cart_items WHERE cart_id=%s", (cart_id,))
-                database.connection.commit()
-                flash("Cart cleared!", "success")
-            return redirect(url_for("main.get_cart", user_id=user_id))
-    
-
-        # GET 方法顯示購物車
-        cur.execute("SELECT * FROM cart_items WHERE cart_id=(SELECT id FROM carts WHERE user_id=%s)", (user_id,))
-        cart_items = cur.fetchall()
-        total_items = len(cart_items)
-        return render_template("checkout.html", cart_items=cart_items, total_items=total_items, user_id=user_id)
   
     form.username.data = user_info['username']
     form.phonenumber.data=user_info['phonenumber']
     form.email.data=user_info['email']
     
     session['user_id']=user_id
-    cur.close()  # 記得關閉 cursor
+    cur.close() 
     return render_template("checkout.html",user_id=user_id, cart_item = cart_details, 
-                           total = round(total,2),total_items=total_items, selected_items = selected_items, user_infos=user_infos,form=form)  #total="{:.2f}".format(total)
+                           total = round(total,2),total_items=total_items, user_infos=user_infos,form=form)  #total="{:.2f}".format(total)
 
 #remove items by selecting checkbox
-@bp.route("/checkout/remove", methods=['GET','POST'])
-def remove_item():
+@bp.route("/checkout/<int:user_id>/remove", methods=['GET','POST'])
+def remove_item(user_id):
+    cur = database.connection.cursor()
     images_id = request.form.get('image_id')
-    user_id = session.get('user_id')
-    
 
-    # 確認有 image_id
+    # checking image_id
     if not images_id:
         flash("No image id provided")
         return redirect(url_for("main.get_cart", user_id=user_id))
     
-     # 建立資料庫 cursor
-    cur = database.connection.cursor()
-
     #find user's cart
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
 
-    
-    
     if not user_cart:
         flash("No cart found for this user")
-        return redirect(url_for("main.get_cart", user_id=user_id))
+        return redirect(url_for("main.remove_item", user_id=user_id))
     
-
     #find cart_id, image_id
     cur.execute("""
     SELECT ci.cart_id, ci.image_id
@@ -487,7 +422,7 @@ def remove_item():
     result = cur.fetchone()
     print(f"result={result}")
 
-    if result:   #如果user執行remove鈕後，該圖片會從購物車刪除，若購物車沒有照片，會跳轉到base.html畫面
+    if result:   #the specific picture will remove from cart, if there is no remains, the page will return to base.html
         cart_id = result['cart_id']
         cur.execute("DELETE FROM cart_items WHERE cart_id = %s AND image_id = %s", (cart_id, images_id))
         database.connection.commit()
@@ -497,25 +432,17 @@ def remove_item():
         remaining_items = cur.fetchall()
         print(f"remaining_items={remaining_items}")
         cur.close()
-        flash("Item removed successfully", "info")    #要想如何消掉, 關閉的按鈕重複了
-
+        flash("Item removed successfully", "info")    
+        
         if not remaining_items:
             flash(
             f'There is nothing in the cart, please choose again. '
             f'<a href="{url_for("main.index")}" class="btn btn-light btn-sm ms-2">Back to Home</a>',
             "warning")
-            return render_template("base.html", show_flash = True)  # 如果空了回訊息頁面 
+            return render_template("base.html") 
         else: 
-            print(3) 
             return redirect(url_for("main.get_cart", user_id=user_id))
-            #return render_template("checkout.html", user_id=user_id, show_flash = True)  # 如果空了回訊息頁面 
-             
-    else:
-        
-        cur.close()   
-        flash("Item not found in cart, please go back to the homepage for selection, thx!"  '<a href="' + url_for("main.index") + '"  class="btn btn-light btn-sm ms-2">Back to Home</a>', 'info' ) 
-        print(4) 
-        return redirect(url_for("main.get_cart", user_id=user_id))
+
 
 #clear cart
 @bp.route("/checkout/<int:user_id>/clearcart", methods=["GET","POST"])
@@ -529,10 +456,13 @@ def clear_cart(user_id):
 
         if user_cart:
             cur.execute("DELETE FROM cart_items WHERE cart_id=%s", (user_cart['id'],))
+            cur.execute("DELETE FROM carts WHERE id=%s", (user_cart['id'],))
             database.connection.commit()
             flash("Cart cleared!", "success")
             cur.close()
             return redirect(url_for("main.index"))
+        #return redirect(url_for("main.index"))
+    
     else: 
         flash("No cart found for this user")
         return redirect(url_for("main.index"))
@@ -541,46 +471,32 @@ def clear_cart(user_id):
 #download page after checkout
 @bp.route("/checkout/<int:user_id>/download", methods=['GET','POST'])
 def get_download(user_id):
-    order_details=[]  #先初始化，避免使用GET的時候無法定義
+    order_details=[]  
     if request.method == 'POST':
-        #user_id =  session.get('user_id')
-        #set up for database
+
         cur=database.connection.cursor()
-        
-        
-        #find user's cart (same with def remove_item())
+
         cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
         user_cart_download = cur.fetchone()
-        print(f"user_cart_download={user_cart_download}")
 
         if not user_cart_download:
             cur.close()
             flash("No cart found.")
             return redirect(url_for("main.get_cart", user_id=user_id))
-
-        print(2)
-
+        
         cart_id = user_cart_download['id']
-        print(f"cart_id= {cart_id}")
-
-        #find cart_id, image_id by user_id
-        #cur.execute("SELECT ci.cart_id, ci.image_id FROM cart_items ci JOIN carts on ci.cart_id = c.id WHERE c.user_id= %s", (user_id,))
         
         cur.execute("SELECT image_id FROM cart_items WHERE cart_id=%s", (cart_id,))
         image_ids= cur.fetchall()
         print(f"image_ids={image_ids}")
         total_items=len(image_ids)
-        
-
-        print(3)
-            # 如果購物車是空的
+      
         if not image_ids:
             cur.close()
             flash("Your cart is empty.")
             return redirect(url_for("main.get_cart", user_id=user_id))
 
-        ### same with def get_cart() ### (Change to Class)
-        #build cart items details
+
         for ci in image_ids:
             cur.execute("SELECT * FROM images WHERE id = %s", (ci['image_id'],))
             Image_info = cur.fetchone()
@@ -590,88 +506,88 @@ def get_download(user_id):
                 "image_id": Image_info['id'],
                 "title": Image_info['title'], 
                 "price": float(Image_info['price']),
-                #"category": typeName,
-                #"licenses": licenseName,
                 "url": Image_info['url']
                 })
            
         cur.close()
 
         
-        
-        # ✅ 把資料存進 session（如果你想重整後還存在）
-        #session['order_details'] = order_details
-        #session['user_id'] = user_id
-        print(4)
-        #return redirect(url_for("main.get_download", user_id=user_id, order_item=order_details, show_modal=True))
-        return render_template("cart_download.html", user_id=user_id, order_item=order_details, show_modal=True, total_items=total_items)
-        # ✅ POST 完成後 redirect，避免表單重送問題
+        # put data in session
+        session['order_details'] = order_details
+        session['total_items'] = total_items
+        return render_template("cart_download.html", user_id=user_id, order_item=order_details)
         
     
-     # ========== GET：顯示下載頁面（或重新整理頁面） ==========
+     # ========== GET：show the download page ==========
     print("=== GET START ===")
     order_details = session.get('order_details', [])
+    total_items=session.get('total_items',[])
     print(f"order_details from session = {order_details}")
 
     if not order_details:
-        # 如果沒有資訊，代表直接用 GET 進來
-        flash("No order details found. Please checkout again.")
-        return redirect(url_for("main.get_cart", user_id=user_id))
+        flash("There is something wrong with the download link. Please contact with us.")
+        return render_template(
+        "cart_download.html",
+        user_id=user_id,
+        order_item=order_details,
+        
+    )
 
     print("=== RENDER TEMPLATE ===")
     return render_template(
         "cart_download.html",
         user_id=user_id,
-        order_item=order_details,
-        show_modal=True
+        order_item=order_details
     )
-        
-    #return redirect(url_for("main.get_download", user_id=user_id, order_item=order_details, show_modal=True))
-    #return render_template("checkout.html", user_id=user_id, order_item=order_details, show_modal=True)
-    
-    
-     # ---------- GET 進來這裡 ----------
-    # ✅ 從 session 拿資料 (或重新查也可以)
-    #return redirect(url_for("main.get_cart", user_id=user_id, order_item=order_details, show_modal=True))
     
     
 @bp.route("/checkout/<int:user_id>/payment", methods=['GET','POST'])
 def payment_info(user_id):
     cur=database.connection.cursor()
     form = CheckoutForm()
-
-    # 從資料庫取得 user_infos
+   
+    # find user_infos
     cur = database.connection.cursor()
     cur.execute("SELECT username, phonenumber, email FROM users WHERE id=%s", (user_id,))
     user_info = cur.fetchone()
     cur.execute("SELECT id FROM carts WHERE user_id=%s", (user_id,))
     cart_id=cur.fetchone()
+    
     cur.execute("SELECT image_id FROM cart_items WHERE cart_id=%s", (cart_id['id'],))
     order_items_id=cur.fetchall()
-    print(f"order_items={order_items_id}")
+
+    total_amount = 0
     for item in order_items_id:
         cur.execute("SELECT * FROM images WHERE id=%s", (item['image_id'],))
         order_items_info=cur.fetchall()
-        print(f"order_items_info={order_items_info}")
-    
-    #calcaulte the total_amount
-    total_amount=sum([item['price'] for item in order_items_info])
-    print(f"total_amount={total_amount}")
-    #-----------------------------------------
 
+        #calcaulte the total_amount
+        cur.execute("SELECT price FROM images WHERE id=%s", (item['image_id'],))
+        price = cur.fetchone()['price']
+        total_amount += price
+    
+    order_items_info = []
+
+    for item in order_items_id:
+        cur.execute("SELECT * FROM images WHERE id=%s", (item['image_id'],))
+        row = cur.fetchone()       
+        order_items_info.append(row)
+        session['order_details'] = order_items_info
+            
+    
     if not user_info:
         flash("User not found!", "warning")
         return redirect(url_for("main.index"))
 
-    # GET 預填資料
+    # GE user_personal_infos
     if request.method == "GET" and user_info:
         form.username.data = user_info["username"]
         form.phonenumber.data = user_info["phonenumber"]
         form.email.data = user_info["email"]
 
-    # POST 處理表單
+    # POST form
     if form.validate_on_submit():
-        # 可以取得表單資料
+        # Get data from form
         username = form.username.data
         phonenumber = form.phonenumber.data
         email = form.email.data
@@ -681,40 +597,44 @@ def payment_info(user_id):
         cvc = form.cvc.data
 
 
-        #設定付款成功
+        #the status after payment
         payment_status="paid"    
         order_status="completed"
+        method="credit_card"
 
-         # 4. Insert 資料到 orders
+
+       # Insert data into "orders"
         cur.execute("""
             INSERT INTO orders (user_id, created_at, status, total_amount)
             VALUES (%s,%s,%s,%s)
         """, (user_id, datetime.now(), order_status, total_amount))
-        order_id = cur.lastrowid   #cart_id is auto increment
+        
+       #make a new "order_id & payment_id" by orderly
+        order_id = cur.lastrowid
+        payment_id=cur.lastrowid
 
-         # 5. Insert 每個 order_item
+       #Insert data into "order_items"
         for item in order_items_info:
+            
             cur.execute("SELECT license_id FROM image_license where image_id=%s",(item['id'],))
             licenseid=cur.fetchone()
-            print(f"licenseid={licenseid}")
-            # 2️⃣ 假設只取第一個 license，如果有多個也可以用迴圈插入
-            if licenseid:
-                license_id = licenseid['license_id']
-            else:
-                license_id = None  # 或你預設的 license_id
+            
+            license_id = licenseid['license_id']
             cur.execute("""
                 INSERT INTO order_items (order_id, image_id, license_id, price, quantity) VALUES (%s,%s,%s,%s,%s)
             """, (order_id, item['id'], license_id, item['price'], 1))
-
-        cur.connection.commit()
-        flash("付款成功！", "success")
-
-        return redirect(url_for("main.index"))
-        
-    cur.close()
-
-    form.username.data = user_info['username']
-    form.phonenumber.data=user_info['phonenumber']
-    form.email.data=user_info['email']
-    print(user_info['username'])
-    return render_template("checkout.html", form=form, user_id=user_id)
+     
+            
+        #Add payments record
+        cur.execute("""
+            INSERT INTO payments (id,order_id, amount, method, status, paid_at, account_name) VALUES (%s,%s,%s,%s,%s,%s,%s)
+        """, (payment_id,order_id, total_amount, method, payment_status, datetime.now(), accountname))
+            
+        database.connection.commit()
+        cur.close()
+        flash("Payment Succeed！", "success")
+        return redirect(url_for("main.get_download",user_id=user_id))
+    
+    else:
+        flash("There is something wrong with the information, please check and do it again!","warning")
+        return  redirect(url_for("main.get_cart", form=form, user_id=user_id))

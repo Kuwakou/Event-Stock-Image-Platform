@@ -30,7 +30,7 @@ def create_app():
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="adminpassword",
+        MYSQL_PASSWORD="Jeonghanwonwoo17",
         MYSQL_DB="IFN582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
@@ -67,19 +67,3 @@ def create_app():
     app.register_blueprint(vendor_bp, url_prefix="/vendor")
 
     return app
-
-
-
-    '''
-    #test for mysql
-    @app.route('/test')
-    def test_connection():
-        try:
-            cur = mysql.connection.cursor()
-            cur.execute("SELECT VERSION()")
-            version = cur.fetchone()
-            cur.close()
-            return f"Connected to MySQL, version: {version['VERSION()']}"
-        except Exception as e:
-            return f"Failed to connect to MySQL: {e}"
-    '''
