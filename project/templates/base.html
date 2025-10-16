@@ -356,7 +356,7 @@
           class="alert alert-{{ cat }} alert-dismissible fade show shadow-sm rounded-3"
           role="alert"
         >
-          {{ msg }}
+          {{ msg | safe}}
           <button
             type="button"
             class="btn-close"
