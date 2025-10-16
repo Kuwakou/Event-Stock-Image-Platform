@@ -504,9 +504,11 @@ def remove_item(user_id):
             f'There is nothing in the cart, please choose again. '
             f'<a href="{url_for("main.index")}" class="btn btn-light btn-sm ms-2">Back to Home</a>',
             "warning")
-            return render_template("base.html") 
+            return redirect(url_for("main.get_cart", user_id=user_id))
         else: 
             return redirect(url_for("main.get_cart", user_id=user_id))
+        
+    return render_template("checkout.html", user_id=user_id)
 
 
 #clear cart
@@ -526,7 +528,7 @@ def clear_cart(user_id):
             flash("Cart cleared!", "success")
             cur.close()
             return redirect(url_for("main.index"))
-        #return redirect(url_for("main.index"))
+        
     
     else: 
         flash("No cart found for this user")
