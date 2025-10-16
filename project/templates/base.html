@@ -27,34 +27,38 @@
           <a href="{{url_for('main.index')}}" class="navbar-brand fw-semibold"
             >G5 EVENTHUB</a
           >
-          <form class="search-wrap flex-grow-1 my-0 px-lg-3" role="search">
-            <div class="input-group">
-              <input
-                type="search"
-                class="form-control"
-                placeholder="Search images"
-                aria-label="Search"
-              />
-              <button
-                class="btn btn-outline-secondary"
-                type="submit"
-                aria-label="Search"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  class="bi bi-search"
-                  viewBox="0 0 16 16"
-                >
-                  <path
-                    d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"
-                  />
-                </svg>
-              </button>
-            </div>
-          </form>
+         <form class="search-wrap flex-grow-1 my-0 px-lg-3" role="search" method="get" action="{{ url_for('main.index') }}">
+  <div class="input-group">
+    <input
+      id="searchInput"
+      class="form-control"
+      type="search"
+      placeholder="Search images"
+      name="q"
+      value="{{ request.args.get('q', '') }}"
+      aria-label="Search"
+    />
+
+    <!-- Clear button: only render when q exists -->
+    {% if request.args.get('q') %}
+      <!-- server-side reset: goes to index with no q -->
+      <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary" aria-label="Clear search">
+        ✕
+      </a>
+    {% else %}
+      <!-- placeholder to keep layout stable -->
+      <span class="btn btn-outline-secondary disabled" aria-hidden="true"> </span>
+    {% endif %}
+
+    <!-- Submit button (SVG) — performs GET with q -->
+    <button class="btn btn-outline-secondary" type="submit" aria-label="Search">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16">
+        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zM6.5 11a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>
+      </svg>
+    </button>
+  </div>
+</form>
+
 
           <div class="d-none d-lg-flex align-items-center gap-2 ms-auto">
             <a
@@ -319,17 +323,25 @@
         <div
           class="d-flex flex-wrap align-items-center gap-2 w-100 justify-content-start justify-content-lg-center"
         >
-          <select class="form-select form-select-sm w-auto">
-            <option>Latest</option>
-            <option>Popular</option>
-            <option>Price (Low–High)</option>
-            <option>Price (High–Low)</option>
-          </select>
-          {% for category in categories %}
-          <button class="btn btn-outline-secondary btn-sm btn-chip">
-            #{{(category.capitalize())}}
-          </button>
-          {% endfor %}
+          <form method="get" id="sortForm" class="d-inline">
+  <!-- keep existing search query and category filter as hidden inputs -->
+  <input type="hidden" name="q" value="{{ q }}">
+  <input type="hidden" name="category" value="{{ active_category }}">
+
+  <select name="sort" class="form-select form-select-sm w-auto" onchange="document.getElementById('sortForm').submit()">
+    <option value="latest" {% if sort == 'latest' %}selected{% endif %}>Latest</option>
+    <option value="popular" {% if sort == 'popular' %}selected{% endif %}>Popular</option>
+    <option value="price-asc" {% if sort == 'price-asc' %}selected{% endif %}>Price (Low–High)</option>
+    <option value="price-desc" {% if sort == 'price-desc' %}selected{% endif %}>Price (High–Low)</option>
+  </select>
+</form>
+{% for category in categories %}
+  <a href="{{ url_for('main.index', category=category) }}"
+     class="btn btn-sm btn-chip {{ 'btn-secondary text-white' if category == active_category else 'btn-outline-secondary' }}">
+    #{{ category.capitalize() }}
+  </a>
+{% endfor %}
+
         </div>
       </div>
       {% with messages = get_flashed_messages(with_categories=True) %} {% if
