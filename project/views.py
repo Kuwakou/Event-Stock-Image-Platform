@@ -69,7 +69,7 @@ def index():
     if session.get('logged_in'):
         cur_user = database.connection.cursor(MySQLdb.cursors.DictCursor)
         cur_user.execute(
-            "SELECT * FROM users WHERE user_id = %s",
+            "SELECT * FROM users WHERE id = %s",
             (get_current_user_id(),)
         )
         user = cur_user.fetchone()

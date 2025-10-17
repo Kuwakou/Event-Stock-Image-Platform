@@ -29,9 +29,6 @@ def create_app():
         static_folder=STATIC_DIR,
     )
     
-    print(sha256(
-                'benjohnson555!'.encode()).hexdigest())
-
     app.config.update(
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
