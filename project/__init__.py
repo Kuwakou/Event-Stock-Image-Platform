@@ -48,6 +48,9 @@ def create_app():
     def inject_categories():
         return dict(categories=_fetch_categories())
 
+    def inject_user_role():
+        return dict(current_user_role=get_current_user_role())
+
     # @app.before_request
     # def _inject_fake_user():
     #     fake_id = app.config.get("DEBUG_FAKE_USER_ID")

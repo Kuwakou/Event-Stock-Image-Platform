@@ -40,7 +40,6 @@ def role_required(*roles):
             if 'logged_in' not in session or not session['logged_in']:
                 flash('Please login first', 'warning')
                 return redirect(url_for('main.login'))
-
             user_role = session.get('user', {}).get('role')
             if user_role not in roles:
                 flash('You do not have permission to access this page', 'error')
@@ -319,8 +318,15 @@ def vendor_management():
             ORDER BY i.uploaded_at DESC
         """)
         images = cursor.fetchall()
-        print(images)
         cursor.close()
+        # cursor = database.connection.cursor()
+        # cursor.execute("""
+        #     SELECT *
+        #     FROM users u
+        #     ORDER BY u.updated_at DESC
+        # """)
+        # users = cursor.fetchall()
+        # cursor.close()
     else:
         # Vendor sees only their products
         cursor = database.connection.cursor()
