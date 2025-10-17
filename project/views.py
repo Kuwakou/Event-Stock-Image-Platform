@@ -359,8 +359,15 @@ def vendor_management():
             ORDER BY i.uploaded_at DESC
         """)
         images = cursor.fetchall()
-        print(images)
         cursor.close()
+        # cursor = database.connection.cursor()
+        # cursor.execute("""
+        #     SELECT *
+        #     FROM users u
+        #     ORDER BY u.updated_at DESC
+        # """)
+        # users = cursor.fetchall()
+        # cursor.close()
     else:
         cursor = database.connection.cursor()
         cursor.execute("""
