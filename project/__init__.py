@@ -36,7 +36,7 @@ def create_app():
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="adminpassword",
+        MYSQL_PASSWORD="Jeonghanwonwoo17",
         MYSQL_DB="IFN582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
@@ -51,8 +51,8 @@ def create_app():
     def inject_categories():
         return dict(categories=_fetch_categories())
 
-    def inject_user_role():
-        return dict(current_user_role=get_current_user_role())
+    # def inject_user_role():
+    #     return dict(current_user_role=get_current_user_role())
       
     from .views import bp as main_bp
     app.register_blueprint(main_bp)
