@@ -4,7 +4,7 @@ from hashlib import sha256
 from .forms import LoginForm, RegisterForm, AddItemForm
 from functools import wraps
 from project import database
-from project.db import check_for_user, add_user, get_vendor_products
+from project.db import check_for_user, add_user, check_username_exists, get_user_role
 from datetime import datetime
 from werkzeug.utils import secure_filename
 from flask import Blueprint, render_template, abort
@@ -27,7 +27,7 @@ def login_required(f):
     def decorated_function(*args, **kwargs):
         if 'logged_in' not in session or not session['logged_in']:
             flash('Please login first', 'warning')
-            return redirect(url_for('main.login'))
+            return redirect(url_for('main.index'))
         return f(*args, **kwargs)
     return decorated_function
 
@@ -45,7 +45,6 @@ def role_required(*roles):
             if user_role not in roles:
                 flash('You do not have permission to access this page', 'error')
                 return redirect(url_for('main.index'))
-
             return f(*args, **kwargs)
         return decorated_function
     return decorator
@@ -63,7 +62,6 @@ def save_image(image_file):
 
 
 def allowed_file(filename):
-    ALLOWED_EXTENSIONS = set(['ips'])
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
@@ -72,43 +70,46 @@ def index():
     user = None
     if 'logged_in' in session and session['logged_in']:
         cursor = database.connection.cursor()
-        cursor.execute("SELECT * FROM users WHERE user_id = %s",
+        cursor.execute("SELECT * FROM users WHERE id = %s",
                        (session['user']['user_id'],))
         user = cursor.fetchone()
         cursor.close()
 
-    cur = database.connection.cursor()
-    cur.execute("""
+    cursor = database.connection.cursor()
+    cursor.execute("""
         SELECT
             i.id,
             i.title,
-            i.price,
-            i.url,
+            i.description,
+            i.format,
             i.resolution,
             i.uploaded_at,
-            i.uploader_id,
+            i.price,
+            i.event_id,
+            i.vendor_id,
+            i.url,
             COALESCE(
                 NULLIF(CONCAT_WS(' ',
-                    NULLIF(u.firstname, ''),
+                    NULLIF(u.firstName, ''),
                     NULLIF(u.surname,  '')
                 ), ''),
-                CONCAT('Vendor #', i.uploader_id)
+                CONCAT('Vendor #', i.vendor_id)
             ) AS vendor_name,
             e.name AS event_name,
             GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv
         FROM images i
-        LEFT JOIN users          u  ON u.id = i.uploader_id
+        LEFT JOIN users          u  ON u.id = i.vendor_id
         LEFT JOIN events         e  ON e.id = i.event_id
         LEFT JOIN image_category ic ON ic.image_id = i.id
         LEFT JOIN categories     c  ON c.id = ic.category_id
         GROUP BY
             i.id, i.title, i.price, i.url, i.resolution, i.uploaded_at,
-            i.uploader_id, u.firstname, u.surname, e.name
+            i.vendor_id, u.firstName, u.surname, e.name
         ORDER BY i.uploaded_at DESC, i.id DESC
     """)
 
-    items = cur.fetchall()
-    cur.close()
+    items = cursor.fetchall()
+    cursor.close()
 
     for row in items:
         csv = row.get('categories_csv')
@@ -116,12 +117,14 @@ def index():
 
     return render_template('index.html', items=items, user=user)
 
+
 @bp.route('/item_details/<int:id>')
 def item_detail(id):
     cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cursor.execute('SELECT * FROM images WHERE id = %s', (id,))
     row = cursor.fetchone()
-    cursor.execute('SELECT firstname, surname FROM users WHERE id = %s', (row['uploader_id'],))
+    cursor.execute(
+        'SELECT firstname, surname FROM users WHERE id = %s', (row['vendor_id'],))
     vendor_row = cursor.fetchone()
     vendor = f"{vendor_row['firstname']} {vendor_row['surname']}"
     cursor.execute("""SELECT c.name
@@ -157,21 +160,32 @@ def item_detail(id):
 
     return render_template('item_details.html', item=image)
 
+
 @bp.route('/register/', methods=['POST', 'GET'])
 def register():
     form = RegisterForm()
     if request.method == 'POST':
         if form.validate_on_submit():
+            # Check if the user already exists
+            user_exists = check_username_exists(form.username.data)
+            if user_exists:
+                flash('User already exists', 'error')
+                return redirect(url_for('main.index'))
             form.password.data = sha256(
                 form.password.data.encode()).hexdigest()
-            # Check if the user already exists
-            user = check_for_user(form.username.data, form.password.data)
-            if user:
-                flash('User already exists', 'error')
-                return redirect(url_for('main.register'))
-            add_user(form)
-            flash('Registration successful!')
-            return redirect(url_for('main.login'))
+            success = add_user(form)
+            try:
+                success
+                flash('Registration successful!')
+                return redirect(url_for('main.index'))
+            except Exception as e:
+                flash(f'Registration failed: {str(e)}', 'error')
+            return redirect(url_for('main.index'))
+        else:
+            for _, errs in form.errors.items():
+                for msg in errs:
+                    flash(msg, 'error')
+            return redirect(url_for('main.index'))
 
     return render_template('index.html', form=form)
 
@@ -182,13 +196,12 @@ def login():
 
     if request.method == 'POST':
         if form.validate_on_submit():
-            form.password.data = sha256(
-                form.password.data.encode()).hexdigest()
+            # form.password.data = sha256(
+            #     form.password.data.encode()).hexdigest()
             user, role = check_for_user(form.username.data, form.password.data)
             if not user:
-
                 flash('Invalid username or password', 'error')
-                return redirect(url_for('main.login'))
+                return redirect(url_for('main.index'))
 
             session['user'] = {
                 'user_id': user.info.id,
@@ -204,12 +217,14 @@ def login():
             session['logged_in'] = True
             flash('Login successful!')
 
-            if role == 'admin':
-                return redirect(url_for('main.vendor_management'))
-            elif role == 'vendor':
-                return redirect(url_for('main.vendor_management'))
+            if role == 'admin' or role == 'vendor':
+                return redirect(url_for('vendor.management'))
             else:
                 return redirect(url_for('main.index'))
+        else:
+            for _, errs in form.errors.items():
+                for msg in errs:
+                    flash(msg, 'error')
 
     return render_template('index.html', form=form)
 
@@ -274,19 +289,13 @@ def vendor_management():
 
         cursor = database.connection.cursor()
         cursor.execute("""
-            INSERT INTO products (name, description, price, stock, image, tags,
-                                location, camera, license, vendor_id, created_at, is_active)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO images (title, description, resolution, format, upload_at, price, event_id, vendor_id, url)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (
-            form.item_title.data,
-            form.item_description.data,
-            float(form.item_price.data),
-            form.item_stock.data,
+            form.title.data,
+            form.description.data,
+            float(form.price.data),
             image_filename,
-            form.item_tags.data,
-            form.item_location.data,
-            form.item_camera.data,
-            form.item_license.data,
             session['user']['user_id'],
             datetime.now(),
             True
@@ -304,15 +313,31 @@ def vendor_management():
         # Admin sees all products
         cursor = database.connection.cursor()
         cursor.execute("""
-            SELECT proudct.*, users.username as vendor_name
-            FROM products product
-            JOIN users users ON products.vendor_id = users.user_id
-            ORDER BY products.created_at DESC
+            SELECT *
+            FROM images i
+            LEFT JOIN users u ON i.vendor_id = u.id
+            ORDER BY i.uploaded_at DESC
         """)
-        products = cursor.fetchall()
+        images = cursor.fetchall()
+        print(images)
         cursor.close()
     else:
         # Vendor sees only their products
-        products = get_vendor_products(user_id)
+        cursor = database.connection.cursor()
+        cursor.execute("""
+        SELECT i.*, 
+               u.username AS vendor_name,
+               GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv
+        FROM images i
+        LEFT JOIN users u ON u.id = i.vendor_id
+        LEFT JOIN image_category ic ON ic.image_id = i.id
+        LEFT JOIN categories c ON c.id = ic.category_id
+        WHERE i.vendor_id = %s
+        GROUP BY i.id, i.title, i.description, i.resolution, i.format, i.uploaded_at, i.price, i.event_id,
+            i.vendor_id, i.url, u.firstName, u.surname, c.name
+        ORDER BY i.uploaded_at DESC, i.id DESC
+        """, (user_id,))
+        images = cursor.fetchall()
+        cursor.close()
 
-    return render_template('vendor_management.html', form=form, products=products)
+    return render_template('vendor_management.html', form=form, images=images)

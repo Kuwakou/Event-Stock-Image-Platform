@@ -1,4 +1,6 @@
-import os, uuid, datetime
+import os
+import uuid
+import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session, abort
 from werkzeug.utils import secure_filename
 from project import database
@@ -7,16 +9,19 @@ import re
 from MySQLdb import IntegrityError
 
 bp = Blueprint('vendor', __name__, url_prefix='/vendor')
-ALLOWED = {'jpg','jpeg','png','webp','gif'}
+ALLOWED = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
 UUID_RE = re.compile(r"^[0-9a-f]{32}\.[a-z0-9]+$")
 UPLOAD_SUBDIR = "uploads"
+
 
 def _is_user_upload(url: str) -> bool:
     return bool(url) and url.lstrip("/").startswith(f"{UPLOAD_SUBDIR}/")
 
+
 def _abs_static_path(relpath: str) -> str:
     safe = (relpath or "").lstrip("/")
     return os.path.join(current_app.static_folder, safe)
+
 
 def _delete_file_if_unreferenced(url: str) -> bool:
     if not _is_user_upload(url):
@@ -45,6 +50,7 @@ def _delete_file_if_unreferenced(url: str) -> bool:
             return False
     return False
 
+
 def _remove_uploaded_file(url: str):
     if not url:
         return
@@ -58,17 +64,21 @@ def _remove_uploaded_file(url: str):
     except Exception as e:
         current_app.logger.warning(f"Failed to remove file {url}: {e}")
 
+
 def _current_user_id():
-    uid = session.get('user_id')
+    uid = session.get('user', {}).get('user_id')
     if not uid:
         abort(403)
     return uid
 
+
 def _save_to_uploads(fs) -> str:
     fn = secure_filename(fs.filename or '')
-    if '.' not in fn: raise ValueError('Invalid filename')
+    if '.' not in fn:
+        raise ValueError('Invalid filename')
     ext = fn.rsplit('.', 1)[1].lower()
-    if ext not in ALLOWED: raise ValueError('Unsupported file type')
+    if ext not in ALLOWED:
+        raise ValueError('Unsupported file type')
 
     new_name = f"{uuid.uuid4().hex}.{ext}"
     folder = current_app.config['UPLOAD_FOLDER']
@@ -85,11 +95,12 @@ def _get_image(image_id: int, owner_id: int):
     cur.close()
     if not row:
         abort(404)
-    if int(row['uploader_id']) != int(owner_id):
+    if int(row['vendor_id']) != int(owner_id):
         abort(403)
     return row
 
-@bp.route('/edit/<int:image_id>', methods=['GET','POST'])
+
+@bp.route('/edit/<int:image_id>', methods=['GET', 'POST'])
 def edit(image_id):
     uid = _current_user_id()
     img = _get_image(image_id, uid)
@@ -100,17 +111,18 @@ def edit(image_id):
         try:
             cur.execute("SELECT id, name FROM events ORDER BY name")
             evs = cur.fetchall()
-            form.event_id.choices = [(e['id'], e['name']) for e in evs] if evs else [(1,'General')]
+            form.event_id.choices = [(e['id'], e['name'])
+                                     for e in evs] if evs else [(1, 'General')]
         except Exception:
-            form.event_id.choices = [(1,'General')]
+            form.event_id.choices = [(1, 'General')]
 
         if request.method == 'GET':
-            form.title.data       = img['title']
+            form.title.data = img['title']
             form.description.data = img.get('description') or ''
-            form.event_id.data    = img['event_id']
-            form.resolution.data  = img['resolution']
-            form.fmt.data         = img['format']
-            form.price.data       = img.get('price')
+            form.event_id.data = img['event_id']
+            form.resolution.data = img['resolution']
+            form.format.data = img['format']
+            form.price.data = img.get('price')
 
         if form.validate_on_submit():
             new_url = img['url']
@@ -133,7 +145,7 @@ def edit(image_id):
                     (form.title.data or '').strip(),
                     (form.description.data or '').strip() or None,
                     form.resolution.data,
-                    form.fmt.data,
+                    form.format.data,
                     float(form.price.data) if form.price.data is not None else 0.0,
                     form.event_id.data,
                     new_url,
@@ -144,7 +156,8 @@ def edit(image_id):
                 return redirect(url_for('vendor.management'))
             except IntegrityError:
                 database.connection.rollback()
-                flash('Save failed due to invalid data. Please check required fields.', 'danger')
+                flash(
+                    'Save failed due to invalid data. Please check required fields.', 'danger')
             except Exception as e:
                 database.connection.rollback()
                 current_app.logger.exception(e)
@@ -160,6 +173,7 @@ def edit(image_id):
     finally:
         cur.close()
 
+
 @bp.post('/delete/<int:image_id>')
 def delete(image_id):
     uid = _current_user_id()
@@ -174,6 +188,7 @@ def delete(image_id):
     flash('Image deleted.', 'success')
     return redirect(url_for('vendor.management'))
 
+
 @bp.route('/management', methods=['GET', 'POST'])
 def management():
     form = VendorUploadFormDB()
@@ -182,7 +197,8 @@ def management():
     try:
         cur.execute("SELECT id, name FROM events ORDER BY name")
         events = cur.fetchall()
-        form.event_id.choices = [(e['id'], e['name']) for e in events] if events else [(1, 'General')]
+        form.event_id.choices = [(e['id'], e['name'])
+                                 for e in events] if events else [(1, 'General')]
     except Exception:
         form.event_id.choices = [(1, 'General')]
 
@@ -200,16 +216,17 @@ def management():
                 flash(str(e), 'danger')
             else:
                 uploaded_at = datetime.date.today()
-                price_val = float(form.price.data) if form.price.data is not None else 0.0
+                price_val = float(
+                    form.price.data) if form.price.data is not None else 0.0
                 cur.execute(
                     """INSERT INTO images
-                       (title, description, resolution, format, uploaded_at, price, event_id, uploader_id, url)
+                       (title, description, resolution, format, uploaded_at, price, event_id, vendor_id, url)
                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
                     (
                         form.title.data.strip(),
                         form.description.data or "",
                         form.resolution.data,
-                        form.fmt.data,
+                        form.format.data,
                         uploaded_at,
                         price_val,
                         form.event_id.data,
@@ -223,32 +240,38 @@ def management():
                 return redirect(url_for('vendor.management'))
 
     cur.execute(
-        "SELECT * FROM images WHERE uploader_id=%s ORDER BY uploaded_at DESC, id DESC",
+        "SELECT * FROM images WHERE vendor_id=%s ORDER BY uploaded_at DESC, id DESC",
         (uid,)
     )
     images = cur.fetchall()
     cur.close()
     return render_template('vendor_management.html', form=form, images=images)
 
+
 @bp.get('/gallery')
 def my_gallery():
-    uid = session.get('user_id') or abort(403)
+    uid = session.get('user', {}).get('user_id')
+    if not uid:
+        abort(403)
     return redirect(url_for('vendor.gallery', vendor_id=int(uid)))
+
 
 @bp.get('/gallery/<int:vendor_id>')
 def gallery(vendor_id):
     cur = database.connection.cursor()
 
     try:
-        cur.execute("SELECT id, firstname, surname FROM users WHERE id=%s AND role='vendor'", (vendor_id,))
+        cur.execute(
+            "SELECT id, firstname, surname FROM users WHERE id=%s AND role='vendor'", (vendor_id,))
         vendor_data = cur.fetchone()
-        vendor = {name: vendor_data['firstname'] + ' ' + vendor_data['surname'] for name in ('id', 'name')}
+        vendor = {name: vendor_data['firstname'] + ' ' +
+                  vendor_data['surname'] for name in ('id', 'name')}
     except Exception:
         vendor = None
     if not vendor:
         vendor = {"id": vendor_id, "name": f"Vendor #{vendor_id}"}
 
-    where_sql = "WHERE i.uploader_id=%s"
+    where_sql = "WHERE i.vendor_id=%s"
     params = [vendor_id]
 
     cur.execute(f"""
@@ -269,7 +292,8 @@ def gallery(vendor_id):
     cur.close()
 
     for row in images:
-        row['categories'] = (row.get('categories_csv') or '').split('||') if row.get('categories_csv') else []
+        row['categories'] = (row.get('categories_csv') or '').split(
+            '||') if row.get('categories_csv') else []
 
     total = len(images)
 

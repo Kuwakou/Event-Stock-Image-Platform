@@ -4,88 +4,32 @@ from project.models import UserAccount, UserInfo
 from hashlib import sha256
 
 
-def get_images():
-    # Create a cursor to interact with the database
-    cursor = database.connection.cursor(dictionary=True)  # ✅ important: returns rows as dicts
-
-    # Execute SQL query to fetch all image records
-    cursor.execute('SELECT * FROM images')
-
-    # Fetch all results
-    rows = cursor.fetchall()
-    print("Fetched results:\n",
-        "\n".join([ "\t" + str(row) for row in rows ])
-    )
-
-    # Convert each row into an Image dataclass instance
-    images = [
-        Image(
-        id=row['id'],
-        title=row['title'],
-        description=row['description'],
-        resolution=row['resolution'],
-        format=row['format'],
-        file_name=f"{row['id']}.{row['format']}",
-        uploaded_at=row['uploaded_at'],
-        price=row['price'],
-        event_id=row['event_id'],
-        uploader_id=row['uploader_id'],
-        url=row['url']
-        )
-        for row in rows
-    ]
-
-    print("After transforming:\n",
-        "\n".join([ "\t" + str(image) for image in images ])
-    )
-
-    # Close cursor to avoid leaks
-    cursor.close()
-    return images
-
-
 def check_for_user(username, password):
     cursor = database.connection.cursor()
     cursor.execute("""
-        SELECT id, username, password_hash, email, firstname, surname
+        SELECT id, username, password_hash, email, firstName, surname, role
         FROM users
         WHERE username = %s AND password_hash = %s
     """, (username, password))
     row = cursor.fetchone()
     cursor.close()
     if row:
-        return UserAccount(row['username'], row['password_hash'], row['email'],
-                           UserInfo(str(row['id']), row['firstname'], row['surname'],
+        user = UserAccount(row['username'], row['password_hash'], row['email'],
+                           UserInfo(str(row['id']), row['firstName'], row['surname'],
                                     row['email'], row['role']))
-    return None
+
+        return user, row['role']
+    return None, None
 
 
-def is_admin(id):
-    if id == 1:
-        return True  # id 1 is always admin
+def check_username_exists(username):
+    """Check if username already exists"""
     cursor = database.connection.cursor()
-    cursor.execute("SELECT role FROM users WHERE id = %s", (id,))
+    cursor.execute("SELECT id FROM users WHERE username = %s", (username,))
     row = cursor.fetchone()
     cursor.close()
-    return True if row else False
-
-
-def is_vendor(id):
-    """Check if a user is a vendor based on their id."""
-    cursor = database.connection.cursor()
-    cursor.execute("SELECT role FROM users WHERE id = %s", (id,))
-    row = cursor.fetchone()
-    cursor.close()
-    return row and row['role'] == 'vendor'
-
-
-def is_customer(id):
-    """check if a user is a customer based on their id."""
-    cursor = database.connection.cursor()
-    cursor.execute("SELECT * FROM admins WHERE id = %s", (id,))
-    row = cursor.fetchone()
-    cursor.close()
-    return row and row['role'] == 'customer'
+    exists = row is not None
+    return exists
 
 
 def get_user_role(id):
@@ -98,57 +42,27 @@ def get_user_role(id):
 
 
 def add_user(form):
-    print(0)
     cursor = database.connection.cursor()
-    user = cursor.execute("""
-        INSERT INTO users (username, password_hash, email, firstname, surname, role)
+    try:
+        user = cursor.execute("""
+        INSERT INTO users (username, password_hash, email, firstName, surname, role)
         VALUES (%s, %s, %s, %s, %s, %s)
-    """, (form.username.data, form.password.data, form.email.data,
-          form.firstname.data, form.surname.data, form.role.data))
-    database.connection.commit()
-    print("Inserted user:", user)
-    cursor.close()
-
-
-def get_product(product_id):
-    """Get one product by its ID."""
-    cursor = database.connection.cursor()
-    cursor.execute("SELECT * FROM images WHERE id = %s", (product_id,))
-    product = cursor.fetchone()
-    cursor.close()
-    return product
-
-
-def get_all_products():
-    """Get all products"""
-    cursor = database.connection.cursor()
-    cursor.execute("""
-        SELECT images.*, user.username as vendor_name, user.firstname, user.surname
-        FROM images
-        JOIN users ON images.vendor_id = user.id
-        WHERE prouduct.is_active = 1
-        ORDER BY images.created_at DESC
-    """)
-    images = cursor.fetchall()
-    cursor.close()
-    return images
-
-
-def get_vendor_products(vendor_id):
-    """Get all products for single vendor"""
-    cursor = database.connection.cursor()
-    cursor.execute(
-        """SELECT * FROM products WHERE vendor_id = %s ORDER BY created_at DESC """, (vendor_id,))
-    products = cursor.fetchall()
-    cursor.close()
-    return products
+        """, (form.username.data, form.password.data, form.email.data,
+              form.firstname.data, form.surname.data, form.role.data))
+        database.connection.commit()
+        cursor.close()
+        return True
+    except Exception as e:
+        database.connection.rollback()
+        cursor.close()
+        raise e
 
 
 def get_all_users():
     """Get all users (For admin view)"""
     cursor = database.connection.cursor()
     cursor.execute(
-        """SELECT id, username, email, firstname, surname, role FROM users ORDER BY id DESC""")
+        """SELECT id, username, email, firstName, surname, role FROM users ORDER BY id DESC""")
     users = cursor.fetchall()
     cursor.close()
     return users
