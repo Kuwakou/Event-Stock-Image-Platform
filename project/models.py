@@ -1,10 +1,6 @@
 from typing import Optional, List
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import List
-from enum import Enum
-from uuid import uuid4
-
 
 @dataclass
 class UserInfo:

@@ -5,6 +5,9 @@ from wtforms.fields import SubmitField, StringField, PasswordField, SelectField,
 from flask_wtf.file import FileField, FileAllowed
 from wtforms.validators import DataRequired, Length, Optional, NumberRange, InputRequired, Email
 from flask_wtf.file import FileField, FileRequired, FileAllowed
+from wtforms.validators import InputRequired, DataRequired, Length, Regexp,Email, Optional, email, NumberRange
+from wtforms.fields import SubmitField, StringField, PasswordField, SelectField, TextAreaField, DecimalField, IntegerField, BooleanField
+from flask_wtf.file import FileField, FileAllowed, FileRequired
 
 
 def _stripper(v): return v.strip() if isinstance(v, str) else v
@@ -105,3 +108,21 @@ class VendorEditFormDB(FlaskForm):
     image = FileField('Image', validators=[
                       Optional(), FileAllowed(ALLOWED, 'Images only!')])
     submit = SubmitField('Save changes')
+
+class CheckoutForm(FlaskForm):
+    """Form for user checkout."""
+    #Personal Info
+    username = StringField("Name (ex: emilychung)", validators = [DataRequired(message="Please enter your full name"),
+            Length(min=3, max=50)])
+    phonenumber = StringField("Mobile number (ex:+61 123 456 789)", validators = [DataRequired(message="Please enter your phone number"),
+            Regexp(r"^\+61\s\d{3}\s\d{3}\s\d{3}$", message="Phone must be like +61 XXX XXX XXX")])
+    email = StringField("Email (ex:emily1234@gmail.com)", validators = [DataRequired(message="Please enter your email"),
+            Email(message="Invalid email format")])
+
+    #Credit Card Info
+    accountname = StringField("Account name", validators = [DataRequired(message="Please enter your account name"),Length(min=3, max=50)])
+    cardnumber = StringField("Card number (ex: xxxxxxxxxxxxxxxx)", validators = [DataRequired(message="Invalid card number"),Length(min=16,max=16)])
+    expiry = StringField("Expiry (ex: MM/YY)", validators = [DataRequired(), Regexp(r"^(0[1-9]|1[0-2])\/(2[5-9]|3[0-9])$", message="Invalid expiry date")])
+    cvc = StringField("CVC (ex:123)", validators = [DataRequired(), Length(min=3,max=3, message="Invalid CVC")])
+    agreeterm = BooleanField("Agree terms and License" , validators = [DataRequired(message="You must agree before proceeding")])
+    submit = SubmitField("Complete payment")

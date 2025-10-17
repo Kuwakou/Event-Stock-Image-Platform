@@ -1,25 +1,22 @@
+from flask import Blueprint, render_template, request, session, flash, redirect, url_for, abort
+from project.models import Image
 import os
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from hashlib import sha256
-from .forms import LoginForm, RegisterForm, AddItemForm
+from .forms import LoginForm, RegisterForm, AddItemForm, CheckoutForm
 from functools import wraps
 from project import database
 from project.db import check_for_user, add_user, check_username_exists, get_user_role
 from datetime import datetime
 from werkzeug.utils import secure_filename
-from flask import Blueprint, render_template, abort
-from project.models import Image
-from project import database
 import MySQLdb.cursors
 
 bp = Blueprint('main', __name__)
-# Configuration for file uploads
+
 UPLOAD_FOLDER = 'project/static/img'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
-
 
 def login_required(f):
     """Require user to be logged in"""
@@ -65,8 +62,10 @@ def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+
 @bp.route('/')
 def index():
+    #Get current user if logged in
     user = None
     if 'logged_in' in session and session['logged_in']:
         cursor = database.connection.cursor()
@@ -96,12 +95,38 @@ def index():
                 CONCAT('Vendor #', i.vendor_id)
             ) AS vendor_name,
             e.name AS event_name,
-            GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv
+            GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv,
+            i.views
         FROM images i
         LEFT JOIN users          u  ON u.id = i.vendor_id
         LEFT JOIN events         e  ON e.id = i.event_id
         LEFT JOIN image_category ic ON ic.image_id = i.id
         LEFT JOIN categories     c  ON c.id = ic.category_id
+    """
+
+    filters = []
+    params = []
+
+    if like_query:
+        filters.append("""
+            (
+                i.title LIKE %s OR
+                COALESCE(u.firstname, '') LIKE %s OR
+                COALESCE(u.surname, '') LIKE %s OR
+                e.name LIKE %s OR
+                c.name LIKE %s
+            )
+        """)
+        params += [like_query] * 5
+
+    if category_filter:
+        filters.append("LOWER(c.name) LIKE %s")
+        params.append(category_query)
+
+    if filters:
+        base_sql += " WHERE " + " AND ".join(filters)
+
+    base_sql += """
         GROUP BY
             i.id, i.title, i.price, i.url, i.resolution, i.uploaded_at,
             i.vendor_id, u.firstName, u.surname, e.name
@@ -111,11 +136,27 @@ def index():
     items = cursor.fetchall()
     cursor.close()
 
+    #Split categories_csv → list
     for row in items:
         csv = row.get('categories_csv')
         row['categories'] = csv.split('||') if csv else []
 
-    return render_template('index.html', items=items, user=user)
+    #Get list of all categories for chips
+    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cur.execute("SELECT name FROM categories ORDER BY name")
+    categories = [row['name'] for row in cur.fetchall()]
+    cur.close()
+
+    return render_template(
+        'index.html',
+        items=items,
+        user=user,
+        q=search_query,
+        categories=categories,
+        active_category=category_filter,
+        sort=sort
+    )
+
 
 
 @bp.route('/item_details/<int:id>')
