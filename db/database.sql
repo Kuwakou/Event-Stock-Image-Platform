@@ -49,16 +49,16 @@ CREATE TABLE images (
   uploaded_at DATE,
   price DECIMAL(10,2),
   event_id INT NOT NULL,
-  uploader_id INT,
+  vendor_id INT,
   url VARCHAR(50),
   views INT,
   downloads INT,
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE RESTRICT,
-  FOREIGN KEY (uploader_id) REFERENCES users(id) ON DELETE SET NULL
+  FOREIGN KEY (vendor_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE INDEX idx_images_event_id ON images(event_id);
-CREATE INDEX idx_images_uploader_id ON images(uploader_id);
+CREATE INDEX idx_images_vendor_id ON images(vendor_id);
 
 -- CATEGORIES
 CREATE TABLE categories (
@@ -189,7 +189,7 @@ INSERT INTO licenses (id, type, terms) VALUES
 (3, 'editorial', 'Editorial use in news and blogs only.');
 
 -- IMAGES
-INSERT INTO images (id, title, description, resolution, format, uploaded_at, price, event_id, uploader_id, url, views, downloads) VALUES
+INSERT INTO images (id, title, description, resolution, format, uploaded_at, price, event_id, vendor_id, url, views, downloads) VALUES
 (1, 'Polar Bear', 'Polar Bear in Arctic', '4000x2667', 'jpg', '2025-09-01', 9.99, 2, 3, 'img/category_animals.jpg','102','132'),
 (2, 'White Building', 'Beautiful Architecture', '4096x2731', 'jpg', '2025-09-01', 12.0, 2, 3, 'img/category_architecture.jpg','212','45'),
 (3, 'Festival Crowd', 'Sydney Opera', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4, 'img/category_australia.jpg','124','33'),
