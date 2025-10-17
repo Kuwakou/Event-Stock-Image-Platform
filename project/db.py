@@ -1,3 +1,4 @@
+from flask import session
 from project import database
 from project.models import Image
 from project.models import UserAccount, UserInfo
@@ -66,3 +67,17 @@ def get_all_users():
     users = cursor.fetchall()
     cursor.close()
     return users
+
+def get_current_user():
+    user = session.get('user')
+    if not user:
+        return redirect(url_for('main.index'))
+    return user
+
+def get_current_user_id():
+    user = get_current_user()
+    return user['user_id']
+
+def get_current_user_role():
+    user = get_current_user()
+    return user['role']
