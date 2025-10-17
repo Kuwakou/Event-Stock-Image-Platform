@@ -5,7 +5,7 @@ from hashlib import sha256
 from .forms import LoginForm, RegisterForm, AddItemForm, CheckoutForm
 from functools import wraps
 from project import database
-from project.db import check_for_user, add_user, check_username_exists, get_user_role
+from project.db import check_for_user, add_user, check_username_exists, get_current_user_id, get_current_user_role, get_user_role
 from datetime import datetime
 from werkzeug.utils import secure_filename
 import MySQLdb.cursors
@@ -38,7 +38,7 @@ def role_required(*roles):
                 flash('Please login first', 'warning')
                 return redirect(url_for('main.login'))
 
-            user_role = session.get('user', {}).get('role')
+            user_role = get_current_user_role()
             if user_role not in roles:
                 flash('You do not have permission to access this page', 'error')
                 return redirect(url_for('main.index'))
@@ -65,32 +65,38 @@ def allowed_file(filename):
 
 @bp.route('/')
 def index():
-    #Get current user if logged in
     user = None
-    if 'logged_in' in session and session['logged_in']:
-        cursor = database.connection.cursor()
-        cursor.execute("SELECT * FROM users WHERE id = %s",
-                       (session['user']['user_id'],))
-        user = cursor.fetchone()
-        cursor.close()
+    if session.get('logged_in'):
+        cur_user = database.connection.cursor(MySQLdb.cursors.DictCursor)
+        cur_user.execute(
+            "SELECT * FROM users WHERE user_id = %s",
+            (get_current_user_id(),)
+        )
+        user = cur_user.fetchone()
+        cur_user.close()
 
-    cursor = database.connection.cursor()
-    cursor.execute("""
+    search_query = request.args.get('q', '').strip()
+    category_filter = request.args.get('category', '').strip().lower()
+    sort = request.args.get('sort', 'latest')
+
+    like_query = f"%{search_query}%" if search_query else None
+    category_query = f"%{category_filter}%" if category_filter else None
+
+    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
+
+    base_sql = """
         SELECT
             i.id,
             i.title,
-            i.description,
-            i.format,
+            i.price,
+            i.url,
             i.resolution,
             i.uploaded_at,
-            i.price,
-            i.event_id,
             i.vendor_id,
-            i.url,
             COALESCE(
                 NULLIF(CONCAT_WS(' ',
-                    NULLIF(u.firstName, ''),
-                    NULLIF(u.surname,  '')
+                    NULLIF(u.firstname, ''),
+                    NULLIF(u.surname, '')
                 ), ''),
                 CONCAT('Vendor #', i.vendor_id)
             ) AS vendor_name,
@@ -102,7 +108,7 @@ def index():
         LEFT JOIN events         e  ON e.id = i.event_id
         LEFT JOIN image_category ic ON ic.image_id = i.id
         LEFT JOIN categories     c  ON c.id = ic.category_id
-    """)
+    """
 
     filters = []
     params = []
@@ -129,19 +135,26 @@ def index():
     base_sql += """
         GROUP BY
             i.id, i.title, i.price, i.url, i.resolution, i.uploaded_at,
-            i.vendor_id, u.firstName, u.surname, e.name
-        ORDER BY i.uploaded_at DESC, i.id DESC
+            i.vendor_id, u.firstname, u.surname, e.name, i.views
     """
 
-    items = cursor.fetchall()
-    cursor.close()
+    if sort == 'popular':
+        base_sql += " ORDER BY i.views DESC, i.uploaded_at DESC"
+    elif sort == 'price-asc':
+        base_sql += " ORDER BY i.price ASC, i.uploaded_at DESC"
+    elif sort == 'price-desc':
+        base_sql += " ORDER BY i.price DESC, i.uploaded_at DESC"
+    else:  
+        base_sql += " ORDER BY i.uploaded_at DESC, i.id DESC"
 
-    #Split categories_csv → list
+    cur.execute(base_sql, params)
+    items = cur.fetchall()
+    cur.close()
+
     for row in items:
         csv = row.get('categories_csv')
         row['categories'] = csv.split('||') if csv else []
 
-    #Get list of all categories for chips
     cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cur.execute("SELECT name FROM categories ORDER BY name")
     categories = [row['name'] for row in cur.fetchall()]
@@ -156,8 +169,6 @@ def index():
         active_category=category_filter,
         sort=sort
     )
-
-
 
 @bp.route('/item_details/<int:id>')
 def item_detail(id):
@@ -207,7 +218,6 @@ def register():
     form = RegisterForm()
     if request.method == 'POST':
         if form.validate_on_submit():
-            # Check if the user already exists
             user_exists = check_username_exists(form.username.data)
             if user_exists:
                 flash('User already exists', 'error')
@@ -237,8 +247,10 @@ def login():
 
     if request.method == 'POST':
         if form.validate_on_submit():
-            # form.password.data = sha256(
-            #     form.password.data.encode()).hexdigest()
+            form.password.data = sha256(
+                form.password.data.encode()).hexdigest()
+            
+            
             user, role = check_for_user(form.username.data, form.password.data)
             if not user:
                 flash('Invalid username or password', 'error')
@@ -277,21 +289,15 @@ def logout():
     flash('You have been logged out.')
     return redirect(url_for('main.index'))
 
-# Admin route
-
-
 @bp.route('/admin/')
 @role_required('admin')
-# @only_admins
 def admin():
-    # check if the user is logged in and is an admin
     if 'user' not in session or session['user']['user_id'] == 0:
         flash('Please log in before managing orders.', 'error')
         return redirect(url_for('main.login'))
     if not session['user']['is_admin']:
         flash('You do not have permission to manage orders.', 'error')
         return redirect(url_for('main.index'))
-    # create the forms
     itemform = AddItemForm()
 
     return render_template('vendor_management.html', itemform=itemform)
@@ -311,9 +317,6 @@ def delete_user(user_id):
     cursor.close()
     return redirect(url_for('main.vendor_management'))
 
-# vendor route
-
-
 @bp.route('/vendor/management', methods=['GET', 'POST'])
 @role_required('vendor', 'admin')
 def vendor_management():
@@ -321,9 +324,7 @@ def vendor_management():
     from .forms import AddItemForm
     form = AddItemForm()
 
-    # Handle product upload (POST request from the form on same page)
     if form.validate_on_submit():
-        # Handle image upload
         image_filename = None
         if form.item_image.data:
             image_filename = save_image(form.item_image.data)
@@ -337,7 +338,7 @@ def vendor_management():
             form.description.data,
             float(form.price.data),
             image_filename,
-            session['user']['user_id'],
+            get_current_user_id(),
             datetime.now(),
             True
         ))
@@ -346,12 +347,10 @@ def vendor_management():
         flash('Product added successfully!', 'success')
         return redirect(url_for('main.vendor_management'))
 
-    # Get products based on role
-    user_id = session['user']['user_id']
-    user_role = session['user']['role']
+    user_id = get_current_user_id()
+    user_role = get_current_user_role()
 
     if user_role == 'admin':
-        # Admin sees all products
         cursor = database.connection.cursor()
         cursor.execute("""
             SELECT *
@@ -363,7 +362,6 @@ def vendor_management():
         print(images)
         cursor.close()
     else:
-        # Vendor sees only their products
         cursor = database.connection.cursor()
         cursor.execute("""
         SELECT i.*, 
@@ -382,3 +380,299 @@ def vendor_management():
         cursor.close()
 
     return render_template('vendor_management.html', form=form, images=images)
+
+@bp.route("/checkout", methods=['GET','POST'])
+def get_cart():
+    cur = database.connection.cursor()
+    form = CheckoutForm()    
+    
+    user_id = get_current_user_id()
+    cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
+    user_cart = cur.fetchone()
+    
+    if not user_cart:
+        return render_template('checkout.html',user_id=user_id,form=form, total_items=0)
+    
+    cur.execute("SELECT username, phonenumber, email FROM users WHERE id =%s", (user_id,))
+    user_info = cur.fetchone()
+    
+    user_infos={
+        'name':user_info['username'],
+        'phonenumber':user_info['phonenumber'],
+        'email':user_info['email']
+    }
+
+    cur.execute("SELECT image_id from cart_items WHERE cart_id = %s", (user_cart['id'],))
+    image_id_in_cart= cur.fetchall()
+    image_id_in_cart=list(image_id_in_cart)
+
+    cart_details=[]
+    total = 0
+    total_items=0
+
+    for ci in image_id_in_cart:
+        cur.execute("SELECT license_id FROM image_license WHERE image_id = %s", (ci['image_id'],))
+        licenseID=cur.fetchall()
+        for lid in licenseID:
+            cur. execute("SELECT type FROM licenses WHERE id = %s", (lid['license_id'],))
+            licenseName=cur.fetchall()
+ 
+        cur.execute("SELECT category_id FROM image_category WHERE image_id = %s", (ci['image_id'],))
+        typeID = cur.fetchall()
+        for ti in typeID:
+            cur.execute("SELECT name FROM categories WHERE id = %s", (ti['category_id'],))
+            typeName=cur.fetchall()
+
+       
+        cur.execute("SELECT * FROM images WHERE id = %s", (ci['image_id'],))
+        Image_info = cur.fetchall()
+
+        cart_item_clean=[]
+        
+        for item in Image_info:
+            cart_item_clean={
+            "image_id": item['id'][0] if isinstance(item['id'],list) else item['id'],
+            "title": item['title'][0] if isinstance(item['title'], list ) else item['title'], 
+            "price": float(item['price'][0]) if isinstance(item['price'], list) else item['price'],
+            "category": typeName,
+            "licenses": licenseName,
+            "url": item['url'][0] if isinstance(item['url'], list) else item['url']
+            }
+        
+        cart_details.append (cart_item_clean)
+        total_items +=1      #TBC 
+        total += item['price']
+  
+    form.username.data = user_info['username']
+    form.phonenumber.data=user_info['phonenumber']
+    form.email.data=user_info['email']
+    
+    session['user_id']=user_id
+    cur.close() 
+    return render_template("checkout.html",user_id=user_id, cart_item = cart_details, 
+                           total = round(total,2),total_items=total_items, user_infos=user_infos,form=form)  #total="{:.2f}".format(total)
+
+@bp.route("/checkout/remove", methods=['GET','POST'])
+def remove_item():
+    cur = database.connection.cursor()
+    images_id = request.form.get('image_id')
+    user_id = get_current_user_id()
+    if not images_id:
+        flash("No image id provided")
+        return redirect(url_for("main.get_cart", user_id=user_id))
+    
+    cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
+    user_cart = cur.fetchone()
+
+    if not user_cart:
+        flash("No cart found for this user")
+        return redirect(url_for("main.remove_item", user_id=user_id))
+    
+    cur.execute("""
+    SELECT ci.cart_id, ci.image_id
+    FROM cart_items ci
+    JOIN carts c ON ci.cart_id = c.id
+    WHERE c.user_id = %s AND ci.image_id = %s
+    """, (user_id, images_id))
+    result = cur.fetchone()
+    print(f"result={result}")
+
+    if result:   
+        cart_id = result['cart_id']
+        cur.execute("DELETE FROM cart_items WHERE cart_id = %s AND image_id = %s", (cart_id, images_id))
+        database.connection.commit()
+        
+        
+        cur.execute("SELECT image_id FROM cart_items WHERE cart_id=%s", (cart_id,))
+        remaining_items = cur.fetchall()
+        print(f"remaining_items={remaining_items}")
+        cur.close()
+        flash("Item removed successfully", "info")    
+        
+        if not remaining_items:
+            flash(
+            f'There is nothing in the cart, please choose again. '
+            f'<a href="{url_for("main.index")}" class="btn btn-light btn-sm ms-2">Back to Home</a>',
+            "warning")
+            return redirect(url_for("main.get_cart", user_id=user_id))
+        else: 
+            return redirect(url_for("main.get_cart", user_id=user_id))
+        
+    return render_template("checkout.html", user_id=user_id)
+
+
+@bp.route("/checkout/clearcart", methods=["GET","POST"])
+def clear_cart():
+    user_id = get_current_user_id()
+    cur=database.connection.cursor()
+    if request.method == 'POST':
+        cur.execute("SELECT id FROM carts WHERE user_id=%s", (user_id,))
+        user_cart = cur.fetchone()
+
+        if user_cart:
+            cur.execute("DELETE FROM cart_items WHERE cart_id=%s", (user_cart['id'],))
+            cur.execute("DELETE FROM carts WHERE id=%s", (user_cart['id'],))
+            database.connection.commit()
+            flash("Cart cleared!", "success")
+            cur.close()
+            return redirect(url_for("main.index"))
+        
+    
+    else: 
+        flash("No cart found for this user")
+        return redirect(url_for("main.index"))
+    
+    
+@bp.route("/checkout/download", methods=['GET','POST'])
+def get_download():
+    user_id = get_current_user_id()
+    
+    order_details=[]  
+    if request.method == 'POST':
+
+        cur=database.connection.cursor()
+
+        cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
+        user_cart_download = cur.fetchone()
+
+        if not user_cart_download:
+            cur.close()
+            flash("No cart found.")
+            return redirect(url_for("main.get_cart", user_id=user_id))
+        
+        cart_id = user_cart_download['id']
+        
+        cur.execute("SELECT image_id FROM cart_items WHERE cart_id=%s", (cart_id,))
+        image_ids= cur.fetchall()
+        print(f"image_ids={image_ids}")
+        total_items=len(image_ids)
+      
+        if not image_ids:
+            cur.close()
+            flash("Your cart is empty.")
+            return redirect(url_for("main.get_cart", user_id=user_id))
+
+        for ci in image_ids:
+            cur.execute("SELECT * FROM images WHERE id = %s", (ci['image_id'],))
+            Image_info = cur.fetchone()
+            
+            if Image_info:
+                order_details.append({
+                "image_id": Image_info['id'],
+                "title": Image_info['title'], 
+                "price": float(Image_info['price']),
+                "url": Image_info['url']
+                })
+           
+        cur.close()
+        
+        session['order_details'] = order_details
+        session['total_items'] = total_items
+        return render_template("cart_download.html", user_id=user_id, order_item=order_details)
+        
+    
+    order_details = session.get('order_details', [])
+    total_items=session.get('total_items',[])
+
+    if not order_details:
+        flash("There is something wrong with the download link. Please contact with us.")
+        return render_template(
+        "cart_download.html",
+        user_id=user_id,
+        order_item=order_details,
+        
+    )
+
+    return render_template(
+        "cart_download.html",
+        user_id=user_id,
+        order_item=order_details
+    )
+    
+@bp.route("/checkout/payment", methods=['GET','POST'])
+def payment_info():
+    cur=database.connection.cursor()
+    form = CheckoutForm()
+    user_id = get_current_user_id()
+
+    cur = database.connection.cursor()
+    cur.execute("SELECT username, phonenumber, email FROM users WHERE id=%s", (user_id,))
+    user_info = cur.fetchone()
+    cur.execute("SELECT id FROM carts WHERE user_id=%s", (user_id,))
+    cart_id=cur.fetchone()
+    
+    cur.execute("SELECT image_id FROM cart_items WHERE cart_id=%s", (cart_id['id'],))
+    order_items_id=cur.fetchall()
+
+    total_amount = 0
+    for item in order_items_id:
+        cur.execute("SELECT * FROM images WHERE id=%s", (item['image_id'],))
+        order_items_info=cur.fetchall()
+
+        cur.execute("SELECT price FROM images WHERE id=%s", (item['image_id'],))
+        price = cur.fetchone()['price']
+        total_amount += price
+    
+    order_items_info = []
+
+    for item in order_items_id:
+        cur.execute("SELECT * FROM images WHERE id=%s", (item['image_id'],))
+        row = cur.fetchone()       
+        order_items_info.append(row)
+        session['order_details'] = order_items_info
+            
+    
+    if not user_info:
+        flash("User not found!", "warning")
+        return redirect(url_for("main.index"))
+
+    if request.method == "GET" and user_info:
+        form.username.data = user_info["username"]
+        form.phonenumber.data = user_info["phonenumber"]
+        form.email.data = user_info["email"]
+
+    if form.validate_on_submit():
+        username = form.username.data
+        phonenumber = form.phonenumber.data
+        email = form.email.data
+        accountname = form.accountname.data
+        cardnumber = form.cardnumber.data
+        expiry = form.expiry.data
+        cvc = form.cvc.data
+
+        payment_status="paid"    
+        order_status="completed"
+        method="credit_card"
+
+
+        cur.execute("""
+            INSERT INTO orders (user_id, created_at, status, total_amount)
+            VALUES (%s,%s,%s,%s)
+        """, (user_id, datetime.now(), order_status, total_amount))
+        
+        order_id = cur.lastrowid
+        payment_id=cur.lastrowid
+
+        for item in order_items_info:
+            
+            cur.execute("SELECT license_id FROM image_license where image_id=%s",(item['id'],))
+            licenseid=cur.fetchone()
+            
+            license_id = licenseid['license_id']
+            cur.execute("""
+                INSERT INTO order_items (order_id, image_id, license_id, price, quantity) VALUES (%s,%s,%s,%s,%s)
+            """, (order_id, item['id'], license_id, item['price'], 1))
+     
+            
+        cur.execute("""
+            INSERT INTO payments (id,order_id, amount, method, status, paid_at, account_name) VALUES (%s,%s,%s,%s,%s,%s,%s)
+        """, (payment_id,order_id, total_amount, method, payment_status, datetime.now(), accountname))
+            
+        database.connection.commit()
+        cur.close()
+        flash("Payment Succeed！", "success")
+        return redirect(url_for("main.get_download",user_id=user_id))
+    
+    else:
+        flash("There is something wrong with the information, please check and do it again!","warning")
+        return  redirect(url_for("main.get_cart", form=form, user_id=user_id))
