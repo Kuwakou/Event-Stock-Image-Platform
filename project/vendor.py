@@ -66,7 +66,9 @@ def _remove_uploaded_file(url: str):
 
 
 def _current_user_id():
-    uid = session.get('user', {}).get('user_id')
+    # uid = session.get('user', {}).get('user_id')
+    uid = session['user']['user_id']
+    print('user id: ', uid)
     if not uid:
         abort(403)
     return uid

@@ -10,10 +10,17 @@
     <div class="col-12 col-sm-6 col-md-4 col-lg-3">
       <div class="card h-100 rounded-4 shadow-sm hover-zoom">
         <div class="ratio ratio-4x3">
-          <a href="{{ url_for('main.item_detail', id=item.id) }}" class="d-block w-100 h-100"
-            aria-label="Open {{ item.title }} details">
-            <img src="{{ url_for('static', filename=item.url) }}" class="w-100 h-100 object-fit-cover"
-              alt="{{ item.title }}" loading="lazy">
+          <a
+            href="{{ url_for('main.item_detail', id=item.id) }}"
+            class="d-block w-100 h-100"
+            aria-label="Open {{ item.title }} details"
+          >
+            <img
+              src="{{ url_for('static', filename=item.url) }}"
+              class="w-100 h-100 object-fit-cover"
+              alt="{{ item.title }}"
+              loading="lazy"
+            />
           </a>
         </div>
 
@@ -23,10 +30,13 @@
               {{ item.title or 'Untitled' }}
             </h6>
 
-            {% set vendor_label = item.vendor_name or ('Vendor #' ~ item.vendor_id) %}
-            {% if session.get('role') == 'vendor' %}
-            <a class="badge badge-link vendor-badge" href="{{ url_for('vendor.gallery', vendor_id=item.vendor_id) }}"
-              aria-label="Open {{ vendor_label }} gallery">
+            {% set vendor_label = item.vendor_name or ('Vendor #' ~
+            item.vendor_id) %} {% if session.get('role') == 'vendor' %}
+            <a
+              class="badge badge-link vendor-badge"
+              href="{{ url_for('vendor.gallery', vendor_id=item.vendor_id) }}"
+              aria-label="Open {{ vendor_label }} gallery"
+            >
               {{ vendor_label }}
             </a>
             {% else %}
@@ -40,26 +50,25 @@
             <span>${{ '%.2f'|format(item.price or 0) }}</span>
             <span>{{ item.resolution or '-' }}</span>
           </div>
+
           <div class="small text-muted mt-1">
-            {% if item.uploaded_at and item.uploaded_at.__class__.__name__ in ['date','datetime'] %}
-            {{ item.uploaded_at.strftime('%Y-%m-%d') }}
-            {% else %}
-            {{ item.uploaded_at or '-' }}
-            {% endif %}
+            {% if item.uploaded_at and item.uploaded_at.__class__.__name__ in
+            ['date','datetime'] %} {{ item.uploaded_at.strftime('%Y-%m-%d') }}
+            {% else %} {{ item.uploaded_at or '-' }} {% endif %}
           </div>
 
           <div class="d-flex flex-wrap gap-1 mt-2">
-            {% if item.event_name %}<span class="badge badge-event">{{ item.event_name }}</span>{% endif %}
-            {% if item.categories is defined and item.categories %}
-            {% for c in item.categories %}<span class="badge badge-category">#{{ c.capitalize() }}</span>{% endfor %}
-            {% endif %}
+            {% if item.event_name %}
+            <span class="badge badge-event">{{ item.event_name }}</span>
+            {% endif %} {% if item.categories is defined and item.categories %}
+            {% for c in item.categories %}
+            <span class="badge badge-category">#{{ c|capitalize }}</span>
+            {% endfor %} {% endif %}
           </div>
         </div>
       </div>
     </div>
     {% endfor %}
   </div>
-  {% endblock %}
 </div>
-</div>
-</div>
+{% endblock %}

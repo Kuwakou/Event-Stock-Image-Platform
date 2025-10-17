@@ -1,3 +1,4 @@
+from hashlib import sha256
 import os
 from flask import Flask, session, g
 from flask_mysqldb import MySQL
@@ -27,12 +28,15 @@ def create_app():
         template_folder=TEMPLATE_DIR,
         static_folder=STATIC_DIR,
     )
+    
+    print(sha256(
+                'benjohnson555!'.encode()).hexdigest())
 
     app.config.update(
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="Jeonghanwonwoo17",
+        MYSQL_PASSWORD="adminpassword",
         MYSQL_DB="IFN582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
@@ -49,14 +53,7 @@ def create_app():
 
     def inject_user_role():
         return dict(current_user_role=get_current_user_role())
-
-    # @app.before_request
-    # def _inject_fake_user():
-    #     fake_id = app.config.get("DEBUG_FAKE_USER_ID")
-    #     if fake_id is not None:
-    #         session["user_id"] = int(fake_id)
-    #         # session["role"] = "vendor"
-
+      
     from .views import bp as main_bp
     app.register_blueprint(main_bp)
     from .vendor import bp as vendor_bp

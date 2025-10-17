@@ -85,9 +85,8 @@
           {% if session.logged_in %}
           <a class="btn btn-outline-dark" href="{{ url_for('main.logout') }}">Log Out</a>
           {% else %}
-          <a class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#loginModal">Sign In</a>
+            <span class="btn btn-outline-secondary disabled" aria-hidden="true">&nbsp;</span>
           {% endif %}
-        </div>
 
         { % if current_user_role == 'customer' %}
         <!-- Customer -->
@@ -213,170 +212,162 @@
         {% endfor %}
       </div>
     </div>
-    {% with messages = get_flashed_messages(with_categories=True) %} {% if
-    messages %}
-    <div class="position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 1080">
-      {% for category, msg in messages %} {% set cat = 'danger' if category in
-      ['error','danger'] else category %}
-      <div class="alert alert-{{ cat }} alert-dismissible fade show shadow-sm rounded-3" role="alert">
-        {{ msg }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-      </div>
+  </nav>
+</header>
+
+<main>
+  <!-- toolbar -->
+  <div class="container-fluid bg-body-secondary py-2">
+    <div class="d-flex flex-wrap align-items-center gap-2 w-100 justify-content-start justify-content-lg-center">
+      <form method="get" id="sortForm" class="d-inline">
+        <input type="hidden" name="q" value="{{ q }}">
+        <input type="hidden" name="category" value="{{ active_category }}">
+        <select name="sort" class="form-select form-select-sm w-auto"
+                onchange="document.getElementById('sortForm').submit()">
+          <option value="latest"     {% if sort == 'latest' %}selected{% endif %}>Latest</option>
+          <option value="popular"    {% if sort == 'popular' %}selected{% endif %}>Popular</option>
+          <option value="price-asc"  {% if sort == 'price-asc' %}selected{% endif %}>Price (Low–High)</option>
+          <option value="price-desc" {% if sort == 'price-desc' %}selected{% endif %}>Price (High–Low)</option>
+        </select>
+      </form>
+
+      {% for category in categories %}
+        <a href="{{ url_for('main.index', category=category) }}"
+           class="btn btn-sm btn-chip {{ 'btn-secondary text-white' if category == active_category else 'btn-outline-secondary' }}">
+          #{{ category|capitalize }}
+        </a>
       {% endfor %}
     </div>
-    {% endif %} {% endwith %}
-    {% block content %}{% endblock %}
-  </main>
-  <footer class="bg-light border-top mt-5">
-    <div class="container py-4">
-      <div class="row gy-3">
-        <div class="col-md">
-          <div class="small">
-            <a href="#" class="link-secondary">Licensing</a> ·
-            <a href="#" class="link-secondary">Accessibility</a> ·
-            <a href="#" class="link-secondary">Terms</a> ·
-            <a href="#" class="link-secondary">Contact</a>
+  </div>
+
+  <!-- flash messages (single block, properly closed) -->
+  {% with messages = get_flashed_messages(with_categories=True) %}
+    {% if messages %}
+      <div class="position-fixed top-0 start-50 translate-middle-x p-3" style="z-index: 1080">
+        {% for category, msg in messages %}
+          {% set cat = 'danger' if category in ['error','danger'] else category %}
+          <div class="alert alert-{{ cat }} alert-dismissible fade show shadow-sm rounded-3" role="alert">
+            {{ msg | safe }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
           </div>
-          <div class="text-muted small mt-1">
-            ©2025 IFN582 Group 5 · Images from Unsplash
-          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="bg-light border-top mt-5">
+  <div class="container py-4">
+    <div class="row gy-3">
+      <div class="col-md">
+        <div class="small">
+          <a href="#" class="link-secondary">Licensing</a> ·
+          <a href="#" class="link-secondary">Accessibility</a> ·
+          <a href="#" class="link-secondary">Terms</a> ·
+          <a href="#" class="link-secondary">Contact</a>
         </div>
+        <div class="text-muted small mt-1">©2025 IFN582 Group 5 · Images from Unsplash</div>
       </div>
     </div>
-  </footer>
-  <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title" id="loginModalLabel">Sign In</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-        </div>
+  </div>
+</footer>
 
-        <div class="modal-body">
-          <ul class="nav nav-tabs mb-3" id="authTab" role="tablist">
-            <li class="nav-item" role="presentation">
-              <button class="nav-link active" id="signin-tab" data-bs-toggle="tab" data-bs-target="#signin"
-                type="button" role="tab" aria-controls="signin" aria-selected="true">
-                Sign In
-              </button>
-            </li>
-            <li class="nav-item" role="presentation">
-              <button class="nav-link" id="signup-tab" data-bs-toggle="tab" data-bs-target="#signup" type="button"
-                role="tab" aria-controls="signup" aria-selected="false">
-                Sign Up
-              </button>
-            </li>
-          </ul>
+<!-- Auth Modal -->
+<div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
 
-          <div class="tab-content" id="authTabContent">
-            <div class="tab-pane fade show active" id="signin" role="tabpanel" aria-labelledby="signin-tab">
-              <form action="{{ url_for('main.login' )}}" method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="mb-3">
-                  <label for="signin-username" class="form-label">Username</label>
-                  <input type="text" class="form-control" id="signin-username" name="username"
-                    placeholder="Enter username" required />
-                </div>
-                <div class="mb-3">
-                  <label for="signin-password" class="form-label">Password</label>
-                  <input type="password" class="form-control" id="signin-password" name="password"
-                    placeholder="Enter password" required />
-                </div>
-                <button type="submit" class="btn btn-primary w-100">
-                  Login
-                </button>
+      <div class="modal-header">
+        <h5 class="modal-title" id="loginModalLabel">Sign In</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
 
-              </form>
-              <div class="mt-2 text-end">
-                <a href="#">Forgot password?</a>
+      <div class="modal-body">
+        <ul class="nav nav-tabs mb-3" id="authTab" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="signin-tab" data-bs-toggle="tab" data-bs-target="#signin"
+                    type="button" role="tab" aria-controls="signin" aria-selected="true">
+              Sign In
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" id="signup-tab" data-bs-toggle="tab" data-bs-target="#signup"
+                    type="button" role="tab" aria-controls="signup" aria-selected="false">
+              Sign Up
+            </button>
+          </li>
+        </ul>
+
+        <div class="tab-content" id="authTabContent">
+          <!-- Sign In -->
+          <div class="tab-pane fade show active" id="signin" role="tabpanel" aria-labelledby="signin-tab">
+            <form action="{{ url_for('main.login') }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="mb-3">
+                <label for="signin-username" class="form-label">Username</label>
+                <input type="text" class="form-control" id="signin-username" name="username" placeholder="Enter username" required />
               </div>
+              <div class="mb-3">
+                <label for="signin-password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="signin-password" name="password" placeholder="Enter password" required />
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Login</button>
+            </form>
+            <div class="mt-2 text-end">
+              <a href="#">Forgot password?</a>
             </div>
-            <div class="tab-pane fade" id="signup" role="tabpanel" aria-labelledby="signup-tab">
-              <form action="{{ url_for('main.register' )}}" method="POST">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="mb-3">
-                  <label for="signup-username" class="form-label">Username</label>
-                  <input type="text" class="form-control" id="signup-username" name="username"
-                    placeholder="Choose username" required />
-                </div>
+          </div>
 
-                <div class="mb-3">
-                  <label for="signup-email" class="form-label">Email</label>
-                  <input type="email" class="form-control" id="signup-email" name="email" placeholder="Enter email"
-                    required />
-                </div>
-
-                <div class="mb-3">
-                  <label for="signup-password" class="form-label">Password</label>
-                  <input type="password" class="form-control" id="signup-password" name="password"
-                    placeholder="Choose password" required />
-                </div>
-
-                <div class="mb-3">
-                  <label for="signup-firstname" class="form-label">First Name</label>
-                  <input type="text" class="form-control" id="signup-firstname" name="firstname"
-                    placeholder="Enter first name" required />
-                </div>
-
-                <div class="mb-3">
-                  <label for="signup-surname" class="form-label">Surname</label>
-                  <input type="text" class="form-control" id="signup-surname" name="surname" placeholder="Enter surname"
-                    required />
-                </div>
-
-                <div class="mb-3">
-                  <label for="signup-role" class="form-label">Register as</label>
-                  <select class="form-select" id="signup-role" name="role" required>
-                    <option value="customer">Customer</option>
-                    <option value="vendor">Vendor</option>
-                  </select>
-                </div>
-                <button type="submit" class="btn btn-success w-100">
-                  Sign Up
-                </button>
-              </form>
-              </li>
-              </ul>
-
-              </form>
-            </div>
-            <div class="tab-pane fade" id="signup" role="tabpanel" aria-labelledby="signup-tab">
-              <form action="{{ url_for('main.index') }}" method="POST">
-                <div class="mb-3">
-                  <label for="signup-email" class="form-label">Email</label>
-                  <input type="email" class="form-control" id="signup-email" name="email" placeholder="Enter email"
-                    required />
-                </div>
-                <div class="mb-3">
-                  <label for="signup-password" class="form-label">Password</label>
-                  <input type="password" class="form-control" id="signup-password" name="password"
-                    placeholder="Choose password" required />
-                </div>
-                <div class="mb-3">
-                  <label for="signup-role" class="form-label">Role</label>
-                  <select id="signup-role" name="role" class="form-select">
-                    <option value="customer" selected>Customer</option>
-                    <option value="vendor">Vendor</option>
-                  </select>
-                </div>
-                <button type="submit" class="btn btn-success w-100">
-                  Sign Up
-                </button>
-              </form>
-            </div>
+          <!-- Sign Up (단일 정의; 중복 제거) -->
+          <div class="tab-pane fade" id="signup" role="tabpanel" aria-labelledby="signup-tab">
+            <form action="{{ url_for('main.register') }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="mb-3">
+                <label for="signup-username" class="form-label">Username</label>
+                <input type="text" class="form-control" id="signup-username" name="username" placeholder="Choose username" required />
+              </div>
+              <div class="mb-3">
+                <label for="signup-email" class="form-label">Email</label>
+                <input type="email" class="form-control" id="signup-email" name="email" placeholder="Enter email" required />
+              </div>
+              <div class="mb-3">
+                <label for="signup-password" class="form-label">Password</label>
+                <input type="password" class="form-control" id="signup-password" name="password" placeholder="Choose password" required />
+              </div>
+              <div class="mb-3">
+                <label for="signup-firstname" class="form-label">First Name</label>
+                <input type="text" class="form-control" id="signup-firstname" name="firstname" placeholder="Enter first name" required />
+              </div>
+              <div class="mb-3">
+                <label for="signup-surname" class="form-label">Surname</label>
+                <input type="text" class="form-control" id="signup-surname" name="surname" placeholder="Enter surname" required />
+              </div>
+              <div class="mb-3">
+                <label for="signup-role" class="form-label">Register as</label>
+                <select class="form-select" id="signup-role" name="role" required>
+                  <option value="customer">Customer</option>
+                  <option value="vendor">Vendor</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-success w-100">Sign Up</button>
+            </form>
           </div>
         </div>
       </div>
+
       <div class="modal-footer">
         <small class="text-muted">New here? Use the Sign Up tab above.</small>
       </div>
+
     </div>
   </div>
-  </div>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
-    crossorigin="anonymous"></script>
-  {% block scripts %}{% endblock %}
-</body>
+</div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+        crossorigin="anonymous"></script>
+{% block scripts %}{% endblock %}
+</body>
 </html>
