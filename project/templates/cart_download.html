@@ -8,7 +8,7 @@
             <tbody>
                 <tr>
                     <td>
-                        <h4 class="mb-2" a href="{{ url_for('main.get_download', user_id=user_id) }}">Ready for Download ({{ total_items }} item)</h4>
+                        <h4 class="mb-2" a href="{{ url_for('main.get_download', user_id=user_id) }}">Ready for Download</h4>
                     </td>
                 </tr>
             </tbody>
@@ -35,7 +35,7 @@
                             <div class="d-flex align-items-center gap-6" style="min-width:0;">
                                 <div class="flex-shrink-0" style="width:40px;height:30px;">
                                     <img src="{{url_for('static',filename=order.url ) }}" alt="{{order.title}}" 
-                                        class="w-100 h-100 object-fit-contain d-block">  <!--TBC for image_url-->
+                                        class="w-100 h-100 object-fit-contain d-block">  
                                 </div>     
                                 <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">{{order.title}}</p>
                             </div>
@@ -43,9 +43,9 @@
                         </td> 
                     
                         <td> 
-                            <form action="{{ url_for('main.get_download', user_id=user_id) }}" method="POST">
+                            <!-- <form action="{{ url_for('main.get_download', user_id=user_id) }}" method="POST"> -->
                                 <button class="btn btn-outline-secondary btn-sm" type="submit">Download</button>
-                            </form>
+                            <!-- </form> -->
                         </td>
                         <td></td>
                     </tr>
@@ -55,7 +55,7 @@
                 <tr>
                     
                     <td colspan="4" class="text-center">
-                        <a href="{{ url_for('index') }}" class="btn btn-secondary btn-lg" "
+                        <a href="{{ url_for('main.index',user_id=user_id) }}" class="btn btn-secondary btn-lg" "
                         ><strong> Finish Download</strong>
                     </a>
                     </td>

@@ -7,11 +7,8 @@ content %}
     <div class="col-12 col-md-4">
       <div class="rounded-4 border p-3">
         <div class="ratio ratio-4x3 mb-3">
-          <img
-            src="{{ url_for('static', filename=image.url) }}"
-            class="w-100 h-100 object-fit-cover rounded-3"
-            alt="{{ image.title }}"
-          />
+          <img src="{{ url_for('static', filename=image.url) }}" class="w-100 h-100 object-fit-cover rounded-3"
+            alt="{{ image.title }}" />
         </div>
         <label class="form-label fw-semibold">Replace image (optional)</label>
         {{ form.image(class="form-control", accept='image/*') }}
@@ -39,7 +36,7 @@ content %}
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">Format</label>
-              {{ form.fmt(class="form-select") }}
+              {{ form.format(class="form-select") }}
             </div>
             <div class="col-md-6">
               <label class="form-label fw-semibold">Price</label>

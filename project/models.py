@@ -8,6 +8,7 @@ class UserInfo:
     firstname: str
     surname: str
     email: str
+    role: str
 
 
 @dataclass
@@ -16,6 +17,7 @@ class UserAccount:
     password: str
     email: str
     info: UserInfo
+
 
 @dataclass
 class Image:
@@ -30,7 +32,7 @@ class Image:
     uploaded_at: Optional[str]
     price: Optional[float]
     event_id: Optional[int]
-    url: Optional[str]  
+    url: Optional[str]
 
     # Add these new fields with defaults
     views: int = 0
