@@ -23,8 +23,7 @@ CREATE TABLE users (
   surname VARCHAR(100),
   email VARCHAR(100) UNIQUE NOT NULL,
   phoneNumber VARCHAR(15),
-  -- password_hash VARCHAR(255),
-  password VARCHAR(255) NOT NULL,
+  password_hash VARCHAR(255),
   role ENUM('admin', 'vendor', 'customer') NOT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
