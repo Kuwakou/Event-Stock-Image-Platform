@@ -1,11 +1,11 @@
 from flask import Blueprint, render_template, request, session, flash, redirect, url_for, abort
-from project.models import Image
+from .models import Image
 import os
 from hashlib import sha256
 from .forms import LoginForm, RegisterForm, AddItemForm, CheckoutForm
 from functools import wraps
-from project import database
-from project.db import check_for_user, add_user, check_username_exists, get_current_user_id, get_current_user_role, get_user_role
+from . import database
+from .db import check_for_user, add_user, check_username_exists, get_current_user_id, get_current_user_role, get_user_role
 from datetime import datetime
 from werkzeug.utils import secure_filename
 import MySQLdb.cursors
@@ -69,7 +69,7 @@ def index():
     if session.get('logged_in'):
         cur_user = database.connection.cursor(MySQLdb.cursors.DictCursor)
         cur_user.execute(
-            "SELECT * FROM users WHERE user_id = %s",
+            "SELECT * FROM users WHERE id = %s",
             (get_current_user_id(),)
         )
         user = cur_user.fetchone()
