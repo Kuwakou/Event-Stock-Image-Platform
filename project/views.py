@@ -102,7 +102,7 @@ def index():
         LEFT JOIN events         e  ON e.id = i.event_id
         LEFT JOIN image_category ic ON ic.image_id = i.id
         LEFT JOIN categories     c  ON c.id = ic.category_id
-    """
+    """)
 
     filters = []
     params = []
@@ -131,7 +131,7 @@ def index():
             i.id, i.title, i.price, i.url, i.resolution, i.uploaded_at,
             i.vendor_id, u.firstName, u.surname, e.name
         ORDER BY i.uploaded_at DESC, i.id DESC
-    """)
+    """
 
     items = cursor.fetchall()
     cursor.close()
