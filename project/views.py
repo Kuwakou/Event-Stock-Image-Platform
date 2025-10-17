@@ -394,12 +394,11 @@ def get_cart(user_id):
         return render_template('checkout.html',user_id=user_id,form=form, total_items=0)
     
     #get user_infos from user_id--------------------------
-    cur.execute("SELECT username, phonenumber, email FROM users WHERE id =%s", (user_id,))
+    cur.execute("SELECT username, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
     
     user_infos={
         'name':user_info['username'],
-        'phonenumber':user_info['phonenumber'],
         'email':user_info['email']
     }
 
@@ -450,7 +449,6 @@ def get_cart(user_id):
         total += item['price']
   
     form.username.data = user_info['username']
-    form.phonenumber.data=user_info['phonenumber']
     form.email.data=user_info['email']
     
     session['user_id']=user_id
@@ -615,7 +613,7 @@ def payment_info(user_id):
    
     # find user_infos
     cur = database.connection.cursor()
-    cur.execute("SELECT username, phonenumber, email FROM users WHERE id=%s", (user_id,))
+    cur.execute("SELECT username, email FROM users WHERE id=%s", (user_id,))
     user_info = cur.fetchone()
     cur.execute("SELECT id FROM carts WHERE user_id=%s", (user_id,))
     cart_id=cur.fetchone()
@@ -646,17 +644,15 @@ def payment_info(user_id):
         flash("User not found!", "warning")
         return redirect(url_for("main.index"))
 
-    # GE user_personal_infos
+    # GET user_personal_infos
     if request.method == "GET" and user_info:
         form.username.data = user_info["username"]
-        form.phonenumber.data = user_info["phonenumber"]
         form.email.data = user_info["email"]
 
     # POST form
     if form.validate_on_submit():
         # Get data from form
         username = form.username.data
-        phonenumber = form.phonenumber.data
         email = form.email.data
         accountname = form.accountname.data
         cardnumber = form.cardnumber.data

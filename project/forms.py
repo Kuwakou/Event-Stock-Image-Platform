@@ -85,8 +85,6 @@ class CheckoutForm(FlaskForm):
     #Personal Info
     username = StringField("Name (ex: emilychung)", validators = [DataRequired(message="Please enter your full name"),
             Length(min=3, max=50)])
-    phonenumber = StringField("Mobile number (ex:+61 123 456 789)", validators = [DataRequired(message="Please enter your phone number"),
-            Regexp(r"^\+61\s\d{3}\s\d{3}\s\d{3}$", message="Phone must be like +61 XXX XXX XXX")])
     email = StringField("Email (ex:emily1234@gmail.com)", validators = [DataRequired(message="Please enter your email"),
             Email(message="Invalid email format")])
 
