@@ -1,18 +1,13 @@
-from hashlib import sha256
 import os
-from flask import Flask, session, g
-from flask_mysqldb import MySQL
-from flask_wtf.csrf import CSRFProtect
-from flask_bootstrap import Bootstrap5
+from flask import Flask
+
+from project.db import get_current_user_role
+from .extensions import database, csrf, bootstrap
 
 # Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-
-database = MySQL()
-csrf = CSRFProtect()
-bootstrap = Bootstrap5()
 
 
 def _fetch_categories():
@@ -28,10 +23,6 @@ def create_app():
         template_folder=TEMPLATE_DIR,
         static_folder=STATIC_DIR,
     )
-    
-    print(sha256(
-                'benjohnson555!'.encode()).hexdigest())
-
     app.config.update(
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
@@ -43,16 +34,19 @@ def create_app():
         UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
         # DEBUG_FAKE_USER_ID=4,
     )
+
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
     database.init_app(app)
     csrf.init_app(app)
-
+    bootstrap.init_app(app)
+    
     @app.context_processor
     def inject_categories():
         return dict(categories=_fetch_categories())
 
-    # def inject_user_role():
-    #     return dict(current_user_role=get_current_user_role())
+    @app.context_processor
+    def inject_user_role():
+        return dict(current_user_role=get_current_user_role())
       
     from .views import bp as main_bp
     app.register_blueprint(main_bp)
