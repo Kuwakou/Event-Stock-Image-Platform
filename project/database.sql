@@ -23,7 +23,8 @@ CREATE TABLE users (
   surname VARCHAR(100),
   email VARCHAR(100) UNIQUE NOT NULL,
   phoneNumber VARCHAR(15),
-  password_hash VARCHAR(255),
+  -- password_hash VARCHAR(255),
+  password VARCHAR(255) NOT NULL,
   role ENUM('admin', 'vendor', 'customer') NOT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -49,16 +50,16 @@ CREATE TABLE images (
   uploaded_at DATE,
   price DECIMAL(10,2),
   event_id INT NOT NULL,
-  uploader_id INT,
+  vendor_id INT,
   url VARCHAR(50),
   views INT,
   downloads INT,
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE RESTRICT,
-  FOREIGN KEY (uploader_id) REFERENCES users(id) ON DELETE SET NULL
+  FOREIGN KEY (vendor_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE INDEX idx_images_event_id ON images(event_id);
-CREATE INDEX idx_images_uploader_id ON images(uploader_id);
+CREATE INDEX idx_images_vendor_id ON images(vendor_id);
 
 -- CATEGORIES
 CREATE TABLE categories (
@@ -164,13 +165,13 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 -- SAMPLE DATA INSERTS
 
 -- USERS 
-INSERT INTO users (id, username, firstName, surname, email, phoneNumber, role) VALUES
-(1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '+61 410 000 101', 'admin'),
-(2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', '+61 422 345 678', 'admin'),
-(3, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '+61 7 3000 0001', 'vendor'),
-(4, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '+61 7 5522 0002', 'vendor'),
-(5, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com', '+61 409 876 543', 'customer'),
-(6, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '+61 7 4777 0003', 'customer');
+INSERT INTO users (id, username, firstName, surname, email, phoneNumber, password_hash, role) VALUES
+(1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '+61 410 000 101', 'adabell123!','admin'),
+(2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', '+61 422 345 678', 'nolansmith111?','admin'),
+(3, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '+61 7 3000 0001', 'veramartinez222$', 'vendor'),
+(4, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '+61 7 5522 0002', 'omargabi333%', 'vendor'),
+(5, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com', '+61 409 876 543', 'chloewill345&', 'customer'),
+(6, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '+61 7 4777 0003', 'benjohnson555!', 'customer');
 
 -- EVENTS
 INSERT INTO events (id, name, event_date, location, description) VALUES
@@ -189,7 +190,7 @@ INSERT INTO licenses (id, type, terms) VALUES
 (3, 'editorial', 'Editorial use in news and blogs only.');
 
 -- IMAGES
-INSERT INTO images (id, title, description, resolution, format, uploaded_at, price, event_id, uploader_id, url, views, downloads) VALUES
+INSERT INTO images (id, title, description, resolution, format, uploaded_at, price, event_id, vendor_id, url, views, downloads) VALUES
 (1, 'Polar Bear', 'Polar Bear in Arctic', '4000x2667', 'jpg', '2025-09-01', 9.99, 2, 3, 'img/category_animals.jpg','102','132'),
 (2, 'White Building', 'Beautiful Architecture', '4096x2731', 'jpg', '2025-09-01', 12.0, 2, 3, 'img/category_architecture.jpg','212','45'),
 (3, 'Festival Crowd', 'Sydney Opera', '3840x2160', 'jpg', '2025-09-07', 11.5, 1, 4, 'img/category_australia.jpg','124','33'),
