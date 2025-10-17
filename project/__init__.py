@@ -1,6 +1,5 @@
-# project/__init__.py
 import os
-from flask import Flask, session
+from flask import Flask, session, g
 from flask_mysqldb import MySQL
 from flask_wtf.csrf import CSRFProtect
 from flask_bootstrap import Bootstrap5
@@ -33,8 +32,8 @@ def create_app():
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="ifn582pw",
-        MYSQL_DB="ifn582",
+        MYSQL_PASSWORD="Jeonghanwonwoo17",
+        MYSQL_DB="IFN582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
         UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
