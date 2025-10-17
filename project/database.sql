@@ -22,9 +22,7 @@ CREATE TABLE users (
   firstName VARCHAR(100),
   surname VARCHAR(100),
   email VARCHAR(100) UNIQUE NOT NULL,
-  phoneNumber VARCHAR(15),
-  -- password_hash VARCHAR(255),
-  password VARCHAR(255) NOT NULL,
+  password_hash VARCHAR(255),
   role ENUM('admin', 'vendor', 'customer') NOT NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -166,13 +164,13 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 
 -- USERS 
 
-INSERT INTO users (id, username, firstName, surname, email, phoneNumber, password_hash, role) VALUES
-(1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '+61 410 000 101', '5f6fcf358f1d94f7ccc683fa2056d82721f2d6c2a81b2676861a4d5d385d7c7f','admin'),
-(2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', '+61 422 345 678', 'bffc5bda5fbfcf60756392516fd2f63ed69572cbfd0227158f8601953838f412','admin'),
-(3, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '+61 7 3000 0001', '7823dcdae7981ce97bdce89c29016631ca61904fdfadc1a8d671fd7e7422ca5b', 'vendor'),
-(4, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '+61 7 5522 0002', '2c0ccdae44015a4e1f7373d724655d613f3cb0cfd1bb71215e210d0a1cd8b255', 'vendor'),
-(5, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com', '+61 409 876 543', '218a2e9b3f918fd16ae888d7e287c5b07e049fe35bee30d8515df5f790ca7f9d', 'customer'),
-(6, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '+61 7 4777 0003', '3730ef77e186d9bb70162ee5a6e109b2ccb31592d187f9c6328fb3b89abfd114', 'customer');
+INSERT INTO users (id, username, firstName, surname, email, password_hash, role) VALUES
+(1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '5f6fcf358f1d94f7ccc683fa2056d82721f2d6c2a81b2676861a4d5d385d7c7f','admin'),
+(2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', 'bffc5bda5fbfcf60756392516fd2f63ed69572cbfd0227158f8601953838f412','admin'),
+(3, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '7823dcdae7981ce97bdce89c29016631ca61904fdfadc1a8d671fd7e7422ca5b', 'vendor'),
+(4, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '2c0ccdae44015a4e1f7373d724655d613f3cb0cfd1bb71215e210d0a1cd8b255', 'vendor'),
+(5, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com', '218a2e9b3f918fd16ae888d7e287c5b07e049fe35bee30d8515df5f790ca7f9d', 'customer'),
+(6, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '3730ef77e186d9bb70162ee5a6e109b2ccb31592d187f9c6328fb3b89abfd114', 'customer');
 >>>>>>> a33a63c41fb9c763e756b4a0dbd14cd96281825a
 
 -- EVENTS
