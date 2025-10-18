@@ -1,9 +1,6 @@
-from flask import session
-from project import database
-from project.models import Image
-from project.models import UserAccount, UserInfo
-from hashlib import sha256
-
+from flask import redirect, session, url_for
+from .models import UserAccount, UserInfo
+from .extensions import database
 
 def check_for_user(username, password):
     cursor = database.connection.cursor()
@@ -73,7 +70,7 @@ def get_current_user():
     return session.get('user')
 
 
-def get_current_user_id():
+def get_current_user_id(default=None):
     user = get_current_user()
     if not user:
         return None

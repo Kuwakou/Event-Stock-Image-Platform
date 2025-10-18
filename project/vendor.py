@@ -3,7 +3,7 @@ import uuid
 import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session, abort
 from werkzeug.utils import secure_filename
-from project import database
+from . import database
 from .forms import VendorUploadFormDB, VendorEditFormDB
 import re
 from MySQLdb import IntegrityError
