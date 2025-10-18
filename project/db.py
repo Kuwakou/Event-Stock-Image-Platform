@@ -33,10 +33,10 @@ def check_username_exists(username):
     return exists
 
 
-def get_user_role(id):
+def get_user_role(user_id):
     """Get user role"""
     cursor = database.connection.cursor()
-    cursor.execute("SELECT role FROM users WHERE id = %s", (id,))
+    cursor.execute("SELECT role FROM users WHERE id = %s", (user_id,))
     row = cursor.fetchone()
     cursor.close()
     return row['role'] if row else None
@@ -68,16 +68,20 @@ def get_all_users():
     cursor.close()
     return users
 
+
 def get_current_user():
-    user = session.get('user')
-    if not user:
-        return redirect(url_for('main.index'))
-    return user
+    return session.get('user')
+
 
 def get_current_user_id():
     user = get_current_user()
+    if not user:
+        return None
     return user['user_id']
+
 
 def get_current_user_role():
     user = get_current_user()
+    if not user:
+        return None
     return user['role']

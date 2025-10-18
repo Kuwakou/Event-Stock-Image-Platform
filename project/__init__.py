@@ -1,9 +1,10 @@
-from hashlib import sha256
 import os
-from flask import Flask, session, g
+from flask import Flask
 from flask_mysqldb import MySQL
 from flask_wtf.csrf import CSRFProtect
 from flask_bootstrap import Bootstrap5
+from hashlib import sha256
+
 
 # Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -28,16 +29,13 @@ def create_app():
         template_folder=TEMPLATE_DIR,
         static_folder=STATIC_DIR,
     )
-    
-    print(sha256(
-                'benjohnson555!'.encode()).hexdigest())
 
     app.config.update(
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="adminpassword",
-        MYSQL_DB="IFN582",
+        MYSQL_PASSWORD="ifn582pw",
+        MYSQL_DB="ifn582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
         UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
@@ -52,8 +50,9 @@ def create_app():
         return dict(categories=_fetch_categories())
 
     def inject_user_role():
+        from project.db import get_current_user_role
         return dict(current_user_role=get_current_user_role())
-      
+
     from .views import bp as main_bp
     app.register_blueprint(main_bp)
     from .vendor import bp as vendor_bp
