@@ -505,7 +505,6 @@ def remove_item():
     WHERE c.user_id = %s AND ci.image_id = %s
     """, (user_id, images_id))
     result = cur.fetchone()
-    print(f"result={result}")
 
     if result:
         cart_id = result['cart_id']
@@ -516,7 +515,6 @@ def remove_item():
         cur.execute(
             "SELECT image_id FROM cart_items WHERE cart_id=%s", (cart_id,))
         remaining_items = cur.fetchall()
-        print(f"remaining_items={remaining_items}")
         cur.close()
         flash("Item removed successfully", "info")
 
@@ -576,7 +574,6 @@ def get_download():
         cur.execute(
             "SELECT image_id FROM cart_items WHERE cart_id=%s", (cart_id,))
         image_ids = cur.fetchall()
-        print(f"image_ids={image_ids}")
         total_items = len(image_ids)
 
         if not image_ids:
@@ -708,3 +705,41 @@ def payment_info():
     else:
         flash("There is something wrong with the information, please check and do it again!", "warning")
         return redirect(url_for("main.get_cart", form=form, user_id=user_id))
+
+@bp.route('/add_to_cart/<int:image_id>', methods=['POST'])
+def add_to_cart(image_id):
+    user_id = get_current_user_id()
+    if not user_id:
+        flash('You need to log in to add items to your cart.', 'warning')
+        return redirect(url_for('auth.login'))
+
+    #Get or create a cart for this user
+    cursor = database.connection.cursor()
+    cursor.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
+    cart = cursor.fetchone()
+
+    if cart:
+        cart_id = cart['id'] if isinstance(cart, dict) else cart[0]
+    else:
+        cursor.execute(
+            "INSERT INTO carts (user_id, created_at) VALUES (%s, NOW())",
+            (user_id,)
+        )
+        database.connection.commit()
+        cart_id = cursor.lastrowid
+
+    #Add the item to cart_items
+    try:
+        cursor.execute("""
+            INSERT INTO cart_items (cart_id, image_id, added_at)
+            VALUES (%s, %s, NOW())
+        """, (cart_id, image_id))
+        database.connection.commit()
+        flash('Item added to cart!', 'success')
+    except Exception as e:
+        database.connection.rollback()
+        flash(f'Error adding item: {e}', 'danger')
+    finally:
+        cursor.close()
+
+    return redirect(url_for('main.item_detail', id=image_id))
