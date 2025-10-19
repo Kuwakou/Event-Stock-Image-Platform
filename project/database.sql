@@ -1,4 +1,3 @@
-
 CREATE DATABASE IF NOT EXISTS IFN582;
 USE IFN582;
 
@@ -25,6 +24,10 @@ CREATE TABLE users (
   phoneNumber VARCHAR(15),
   password_hash VARCHAR(255),
   role ENUM('admin', 'vendor', 'customer') NOT NULL,
+  -- admin/user 관리용 컬럼들 추가
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  deactivated_at DATETIME NULL,
+  deactivated_reason VARCHAR(255) NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );

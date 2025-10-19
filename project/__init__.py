@@ -5,7 +5,6 @@ from project.db import get_current_user_role
 from .extensions import database, csrf, bootstrap
 
 
-# Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -34,7 +33,6 @@ def create_app():
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
         UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
-        # DEBUG_FAKE_USER_ID=4,
     )
 
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)

@@ -127,34 +127,243 @@
     </form>
 
     <div class="table-responsive mt-4">
-      <h3>My Images</h3>
-      <table class="table table-md align-middle">
-        <thead class="table-light">
-          <tr>
-            <th>Item</th>
-            <th>Resolution</th>
-            <th class="text-center">Format</th>
-            <th class="text-center">Price</th>
-            <th class="text-center">Uploaded date</th>
-            <th></th>
-            <th></th>
-          </tr>
+  {% if current_user_role == 'admin' %}
+    <ul class="nav nav-pills gap-2"
+        style="--bs-nav-pills-link-active-bg:#000; --bs-nav-pills-link-active-color:#fff; --bs-nav-link-color:#555;">
+      <li class="nav-item">
+        <a class="nav-link {{ 'active' if tab=='images' else '' }}"
+           href="{{ url_for('main.vendor_management', tab='images') }}">Images</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {{ 'active' if tab=='users' else '' }}"
+           href="{{ url_for('main.vendor_management', tab='users') }}">Users</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {{ 'active' if tab=='orders' else '' }}"
+           href="{{ url_for('main.vendor_management', tab='orders') }}">Orders</a>
+      </li>
+    </ul>
+    {% if tab == 'images' %}
+      <table class="table table-striped align-middle mt-3">
+        <thead>
+          <tr><th>Title</th><th>ID</th><th>Vendor</th><th>Event</th><th>Price</th><th>Uploaded</th><th></th><th></th></tr>
         </thead>
         <tbody>
-          {% if images and images|length > 0 %} {% for img in images %}
+        {% for r in images %}
+          <tr>
+            <!-- Title -->
+            <td>
+              {% if edit_id and (r.id|string) == (edit_id|string) %}
+                <input class="form-control form-control-sm"
+                      name="title" form="img-form-{{ r.id }}" value="{{ r.title }}">
+              {% else %}
+                <div class="d-flex align-items-center gap-1">
+                  <div class="flex-shrink-0" style="width:40px;height:30px">
+                    <img src="{{ url_for('static', filename=r.url) }}"
+                        class="w-100 h-100 object-fit-contain d-block" alt="{{ r.title }}">
+                  </div>
+                  <p class="fw-semibold mb-0 ms-1 text-truncate">{{ r.title }}</p>
+                </div>
+              {% endif %}
+            </td>
+
+            <td>{{ r.id }}</td>
+            <td>{{ r.vendor_name or '-' }}</td>
+
+            <td>
+              {% if edit_id and (r.id|string) == (edit_id|string) %}
+                <select class="form-select form-select-sm" name="event_id" form="img-form-{{ r.id }}">
+                  {% for e in events %}
+                    <option value="{{ e.id }}" {{ 'selected' if e.name==r.event_name else '' }}>
+                      {{ e.name }}
+                    </option>
+                  {% endfor %}
+                </select>
+              {% else %}
+                {{ r.event_name or '-' }}
+              {% endif %}
+            </td>
+
+            <td>
+              {% if edit_id and (r.id|string) == (edit_id|string) %}
+                <input class="form-control form-control-sm" type="number" step="0.01"
+                      name="price" form="img-form-{{ r.id }}" value="{{ r.price }}">
+              {% else %}
+                {{ '%.2f'|format(r.price or 0) }}
+              {% endif %}
+            </td>
+
+            <td>{{ r.uploaded_at }}</td>
+
+            <td class="text-end" colspan="2">
+              {% if edit_id and (r.id|string) == (edit_id|string) %}
+                <form id="img-form-{{ r.id }}" method="post" class="d-inline">
+                  {{ form.csrf_token }}
+                  <input type="hidden" name="action" value="edit_image">
+                  <input type="hidden" name="image_id" value="{{ r.id }}">
+                  <button class="btn btn-dark btn-sm">Save</button>
+                </form>
+              </td>
+              <td>
+                <a class="btn btn-outline-secondary btn-sm"
+                  href="{{ url_for('main.vendor_management', tab='images') }}">Cancel</a>
+                  </td>
+              {% else %}
+                {% if current_user_role == 'admin' %}
+                  <a class="btn btn-outline-secondary btn-sm"
+                    href="{{ url_for('main.vendor_management', tab='images', edit_id=r.id) }}">
+                    Edit
+                  </a>
+                {% else %}
+                  <a class="btn btn-outline-secondary btn-sm"
+                    href="{{ url_for('vendor.edit', image_id=r.id) }}">
+                    Edit
+                  </a>
+                {% endif %}
+
+                </td>
+                <td>
+                <form method="post" class="d-inline"
+                      onsubmit="return confirm('Delete image {{ r.title }}?');">
+                  {{ form.csrf_token }}
+                  <input type="hidden" name="action" value="delete_image">
+                  <input type="hidden" name="image_id" value="{{ r.id }}">
+                  <button class="btn btn-outline-danger btn-sm">Delete</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No images</td></tr>
+        {% endfor %}
+      </tbody>
+      </table>
+
+      <form class="mt-3" method="post" enctype="multipart/form-data">
+        {{ form.csrf_token }}
+        <input type="hidden" name="action" value="add_image">
+        <button class="btn btn-dark">Add image</button>
+      </form>
+
+    {% elif tab == 'users' %}
+  <table class="table table-striped align-middle mt-3">
+    <thead>
+      <tr>
+        <th>ID</th><th>Username</th><th>Email</th><th>Images</th><th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in users %}
+        <tr>
+          <td>{{ v.id }}</td>
+          <td>{{ v.username }}</td>
+
+          <td>
+            {% if edit_user_id and (v.id|string) == (edit_user_id|string) %}
+              <input type="email"
+                     class="form-control form-control-sm"
+                     name="email"
+                     form="user-form-{{ v.id }}"
+                     value="{{ v.email }}"
+                     required>
+            {% else %}
+              {{ v.email }}
+            {% endif %}
+          </td>
+
+          <td>{{ v.image_count }}</td>
+
+          <td class="text-nowrap">
+            {% if edit_user_id and (v.id|string) == (edit_user_id|string) %}
+              <form id="user-form-{{ v.id }}" method="post" class="d-inline">
+                {{ form.csrf_token }}
+                <input type="hidden" name="action" value="edit_user_email">
+                <input type="hidden" name="user_id" value="{{ v.id }}">
+                <button class="btn btn-dark btn-sm">Save</button>
+              </form>
+              <a class="btn btn-outline-secondary btn-sm"
+                 href="{{ url_for('main.vendor_management', tab='users') }}">Cancel</a>
+            {% else %}
+              <a class="btn btn-outline-secondary btn-sm"
+                 href="{{ url_for('main.vendor_management', tab='users', edit_user_id=v.id) }}">
+                Edit
+              </a>
+
+              <form method="post" class="d-inline"
+                    onsubmit="return confirm('Delete vendor {{ v.username }}?');">
+                {{ form.csrf_token }}
+                <input type="hidden" name="action" value="delete_vendor">
+                <input type="hidden" name="delete_vendor_id" value="{{ v.id }}">
+                <button class="btn btn-outline-danger btn-sm">Delete</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No users</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+
+    {% elif tab == 'orders' %}
+      <table class="table table-striped align-middle mt-3">
+        <thead>
+          <tr><th>ID</th><th>Customer</th><th>Status</th><th>Total</th><th>Created</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for o in orders %}
+            <tr>
+              <td>{{ o.id }}</td>
+              <td>{{ o.customer }}</td>
+              <td><span class="badge text-bg-secondary">{{ o.status }}</span></td>
+              <td>{{ '%.2f'|format(o.total_amount or 0) }}</td>
+              <td>{{ o.created_at }}</td>
+              <td>
+                <form method="post" class="d-inline">
+                  {{ form.csrf_token }}
+                  <input type="hidden" name="action" value="update_order_status">
+                  <input type="hidden" name="order_id" value="{{ o.id }}">
+                  <select name="status" class="form-select form-select-sm d-inline-block" style="width:auto;">
+                    {% for s in ['pending','paid','completed','cancelled'] %}
+                      <option value="{{ s }}" {{ 'selected' if o.status==s else '' }}>{{ s }}</option>
+                    {% endfor %}
+                  </select>
+                  <button class="btn btn-sm btn-outline-dark ms-1">Save</button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">No orders</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+  {% else %}
+    <h3 class="mt-2">My Images</h3>
+
+    <table class="table table-md align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Item</th>
+          <th>Resolution</th>
+          <th class="text-center">Format</th>
+          <th class="text-center">Price</th>
+          <th class="text-center">Uploaded date</th>
+          <th></th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for img in images %}
           <tr>
             <td>
-              <div class="d-flex align-items-center gap-1" style="min-width: 0">
-                <div class="flex-shrink-0" style="width: 40px; height: 30px">
-                  <img
-                    src="{{ url_for('static', filename=img.url) }}"
-                    class="w-100 h-100 object-fit-contain d-block"
-                    alt="{{ img.title }}"
-                  />
+              <div class="d-flex align-items-center gap-1">
+                <div class="flex-shrink-0" style="width:40px;height:30px">
+                  <img src="{{ url_for('static', filename=img.url) }}" class="w-100 h-100 object-fit-contain d-block" alt="{{ img.title }}">
                 </div>
-                <p class="fw-semibold mb-0 ms-1 flex-grow-1 text-truncate">
-                  {{ img.title }}
-                </p>
+                <p class="fw-semibold mb-0 ms-1 text-truncate">{{ img.title }}</p>
               </div>
             </td>
             <td>{{ img.resolution }}</td>
@@ -162,74 +371,26 @@
             <td class="text-center">${{ '%.2f'|format(img.price or 0) }}</td>
             <td class="text-center small text-muted">{{ img.uploaded_at }}</td>
             <td>
-              <a
-                class="btn btn-outline-secondary btn-sm"
-                href="{{ url_for('vendor.edit', image_id=img.id) }}"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  fill="currentColor"
-                  class="bi bi-pencil-square"
-                  viewBox="0 0 16 16"
-                >
-                  <path
-                    d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z"
-                  />
-                  <path
-                    fill-rule="evenodd"
-                    d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5z"
-                  />
-                </svg>
+              <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('vendor.edit', image_id=img.id) }}">
+                Edit
               </a>
             </td>
             <td>
-              <form
-                method="POST"
-                action="{{ url_for('vendor.delete', image_id=img.id) }}"
-                onsubmit="return confirm('Delete this item?');"
-                class="d-inline"
-              >
-                <input
-                  type="hidden"
-                  name="csrf_token"
-                  value="{{ csrf_token() }}"
-                />
-                <button
-                  class="btn btn-outline-danger btn-sm"
-                  type="submit"
-                  title="Delete"
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    fill="currentColor"
-                    class="bi bi-trash"
-                    viewBox="0 0 16 16"
-                  >
-                    <path
-                      d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"
-                    />
-                    <path
-                      d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"
-                    />
-                  </svg>
-                </button>
+              <form method="POST" action="{{ url_for('vendor.delete', image_id=img.id) }}" onsubmit="return confirm('Delete this item?');" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button class="btn btn-outline-danger btn-sm" type="submit" title="Delete">Delete</button>
               </form>
             </td>
           </tr>
-          {% endfor %} {% else %}
+        {% else %}
           <tr>
-            <td colspan="6" class="text-center text-muted py-5">
-              You haven’t uploaded anything yet.
-            </td>
+            <td colspan="7" class="text-center text-muted py-5">You haven’t uploaded anything yet.</td>
           </tr>
-          {% endif %}
-        </tbody>
-      </table>
-    </div>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+</div>
   </div>
 </main>
 {% endblock %}
