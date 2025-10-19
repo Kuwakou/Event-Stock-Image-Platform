@@ -49,7 +49,7 @@ CREATE TABLE images (
   price DECIMAL(10,2),
   event_id INT NOT NULL,
   vendor_id INT,
-  url VARCHAR(50),
+  url VARCHAR(255),
   views INT,
   downloads INT,
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE RESTRICT,
@@ -166,10 +166,13 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 INSERT INTO users (id, username, firstName, surname, email, password_hash, role) VALUES
 (1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '5f6fcf358f1d94f7ccc683fa2056d82721f2d6c2a81b2676861a4d5d385d7c7f','admin'),
 (2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', 'bffc5bda5fbfcf60756392516fd2f63ed69572cbfd0227158f8601953838f412','admin'),
-(3, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '7823dcdae7981ce97bdce89c29016631ca61904fdfadc1a8d671fd7e7422ca5b', 'vendor'),
-(4, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '2c0ccdae44015a4e1f7373d724655d613f3cb0cfd1bb71215e210d0a1cd8b255', 'vendor'),
-(5, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com',  '218a2e9b3f918fd16ae888d7e287c5b07e049fe35bee30d8515df5f790ca7f9d', 'customer'),
-(6, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '3730ef77e186d9bb70162ee5a6e109b2ccb31592d187f9c6328fb3b89abfd114', 'customer');
+(3, 'admin', 'Admin', 'System', 'admin.system@example.com', '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', 'admin'),
+(4, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '7823dcdae7981ce97bdce89c29016631ca61904fdfadc1a8d671fd7e7422ca5b', 'vendor'),
+(5, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '2c0ccdae44015a4e1f7373d724655d613f3cb0cfd1bb71215e210d0a1cd8b255', 'vendor'),
+(6, 'venTest', 'Ven', 'Dor', 'ven.dor@example.com', '630ba09448af522154f38ef7685ef1f44b0f3e9430f80829a03ce24f400f3754', 'vendor'),
+(7, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com', '218a2e9b3f918fd16ae888d7e287c5b07e049fe35bee30d8515df5f790ca7f9d', 'customer'),
+(8, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '3730ef77e186d9bb70162ee5a6e109b2ccb31592d187f9c6328fb3b89abfd114', 'customer'),
+(9, 'cusTest', 'Cus', 'Tomer', 'cus.tomer@example.com', 'b6c45863875e34487ca3c155ed145efe12a74581e27befec5aa661b8ee8ca6dd', 'customer');
 
 -- EVENTS
 INSERT INTO events (id, name, event_date, location, description) VALUES

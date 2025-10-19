@@ -1,3 +1,4 @@
+from decimal import Decimal
 from wtforms import StringField, TextAreaField, SelectField, DecimalField, SubmitField
 from wtforms.validators import DataRequired, Length, Optional, NumberRange
 from flask_wtf import FlaskForm
@@ -15,7 +16,7 @@ def _stripper(v): return v.strip() if isinstance(v, str) else v
 
 class AddItemForm(FlaskForm):
     """Form for adding an item."""
-    title = StringField("Photo Name", validators=[InputRequired()])
+    title = StringField("Title", validators=[InputRequired()])
     description = TextAreaField(
         "Description", validators=[InputRequired()])
     resolution = SelectField('Resolution', choices=[
@@ -24,15 +25,14 @@ class AddItemForm(FlaskForm):
         ('3840x2160', '3840x2160'), ('2048x2048', '2048x2048')], validators=[DataRequired()])
     format = SelectField('Format', choices=[
         ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[DataRequired()])
-    uploaded_at = StringField("Upload Date", validators=[InputRequired()])
-    price = DecimalField("Price", validators=[InputRequired()])
-    image = FileField('Product Image', validators=[
+    price = DecimalField('Price', places=2, default=Decimal("5.99"), validators=[
+                         InputRequired(), NumberRange(min=0)])
+    image = FileField('Image', validators=[
+        FileRequired(message="Image file is required."),
         FileAllowed(['jpg', 'jpeg', 'png'], 'Only image files are allowed!')
     ])
-    event_id = IntegerField("Event ID", validators=[InputRequired()])
-    tour_submit = SubmitField("Add Item")
+    event_id = SelectField("Event", coerce=int, validators=[DataRequired()])
     submit = SubmitField("Submit")
-
 
 def _stripper(v): return v.strip() if isinstance(v, str) else v
 

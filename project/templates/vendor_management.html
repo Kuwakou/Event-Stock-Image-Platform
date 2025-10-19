@@ -8,29 +8,6 @@ Admin Management Page
 {% block content %}
 <main class="py-4">
   <div class="container-fluid">
-    {% with messages = get_flashed_messages(with_categories=True) %} {% if
-    messages %}
-    <div
-      class="position-fixed top-0 start-50 translate-middle-x p-3"
-      style="z-index: 1080"
-    >
-      {% for category, msg in messages %} {% set cat = 'danger' if category in
-      ['error','danger'] else category %}
-      <div
-        class="alert alert-{{ cat }} alert-dismissible fade show shadow-sm rounded-3"
-        role="alert"
-      >
-        {{ msg }}
-        <button
-          type="button"
-          class="btn-close"
-          data-bs-dismiss="alert"
-          aria-label="Close"
-        ></button>
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %} {% endwith %}
     <form
       method="POST"
       enctype="multipart/form-data"
@@ -38,6 +15,9 @@ Admin Management Page
       novalidate
     >
       {{ form.csrf_token }}
+      {% if current_user_role == 'admin' %}
+        <input type="hidden" name="action" value="add_image">
+      {% endif %}
       <div class="col-12 col-xl-5 d-flex">
         <div class="rounded-4 border border-secondary-subtle flex-fill dz-wrap">
           <label
@@ -228,13 +208,6 @@ Admin Management Page
 
                 </td>
                 <td>
-                <form method="post" class="d-inline"
-                      onsubmit="return confirm('Delete image {{ r.title }}?');">
-                  {{ form.csrf_token }}
-                  <input type="hidden" name="action" value="delete_image">
-                  <input type="hidden" name="image_id" value="{{ r.id }}">
-                  <button class="btn btn-outline-danger btn-sm">Delete</button>
-                </form>
               {% endif %}
             </td>
           </tr>
@@ -243,12 +216,6 @@ Admin Management Page
         {% endfor %}
       </tbody>
       </table>
-
-      <form class="mt-3" method="post" enctype="multipart/form-data">
-        {{ form.csrf_token }}
-        <input type="hidden" name="action" value="add_image">
-        <button class="btn btn-dark">Add image</button>
-      </form>
 
     {% elif tab == 'users' %}
     <table class="table table-striped align-middle mt-3">
