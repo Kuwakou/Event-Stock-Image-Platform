@@ -3,6 +3,8 @@ import uuid
 import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session, abort
 from werkzeug.utils import secure_filename
+
+from project.db import get_current_user_role
 from . import database
 from .forms import VendorUploadFormDB, VendorEditFormDB
 import re
@@ -203,7 +205,7 @@ def management():
         form.event_id.choices = [(1, 'General')]
 
     uid = _current_user_id()
-    user_role = session.get('user', {}).get('role')
+    user_role = get_current_user_role()
 
     if request.method == 'POST':
         if not form.validate_on_submit():

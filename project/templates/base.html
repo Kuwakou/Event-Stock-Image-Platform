@@ -160,10 +160,10 @@
           <div class="dropdown-menu dropdown-menu-end p-2 shadow rounded-4 border-0" aria-labelledby="mobileMenuBtn"
             style="min-width: 320px">
             <div class="list-group">
-              {% if session['user']['role'] == 'vendor' or session['user']['role'] == 'admin' %}
+              {% if current_user_role == 'vendor' or current_user_role == 'admin' %}
               <!-- vendor & admin menu -->
               <a class="list-group-item list-group-item-action d-flex align-items-center gap-2"
-                href="{{url_for('vendor.management')}}">
+                href="{{url_for('vendor.management') if current_user_role == 'vendor' else url_for('main.vendor_management')}}">
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-kanban"
                   viewBox="0 0 16 16">
                   <path
