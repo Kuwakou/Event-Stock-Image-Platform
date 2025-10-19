@@ -34,7 +34,6 @@
                 <th></th>
               </tr>
             </thead>
-            <!--show the items in carts-->
            
             
             <tbody>
@@ -104,7 +103,6 @@
         <div class="card">
           <div class="card-body">
             <h5 class="card-title">Order detail</h5>
-            <!--update the action and the method with relevant information-->
             <form action="{{url_for('main.payment_info', user_id=user_id)}}" method="POST">
               <div class="card p-4 mt-4" style="border-style: dashed;">
                   {{ form.hidden_tag() }}
@@ -170,7 +168,6 @@
             
 
             <div class="d-grid my-3">
-              <!--assess to checkout-->
               <button type="submit" class="btn btn-dark btn-lg mt-3">Check out</button>
             </div>
             </form>

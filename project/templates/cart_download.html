@@ -24,7 +24,6 @@
                     <th></th>
                 </tr>
                 </thead>
-                <!--show the items in carts-->
                 <tbody>
                     {% for order in order_item %}
                     <tr>
@@ -43,9 +42,7 @@
                         </td> 
                     
                         <td> 
-                            <!-- <form action="{{ url_for('main.get_download', user_id=user_id) }}" method="POST"> -->
                                 <button class="btn btn-outline-secondary btn-sm" type="submit">Download</button>
-                            <!-- </form> -->
                         </td>
                         <td></td>
                     </tr>
