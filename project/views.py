@@ -693,7 +693,13 @@ def payment_info():
 
         cur.execute("""
             INSERT INTO payments (id,order_id, amount, method, status, paid_at, account_name) VALUES (%s,%s,%s,%s,%s,%s,%s)
-        """, (payment_id, order_id, total_amount, method, payment_status, datetime.now(), accountname))
+        """, (payment_id,order_id, total_amount, method, payment_status, datetime.now(), accountname))
+
+
+        #Delete cart from user_id
+        cur.execute("DELETE FROM carts where user_id=%s",(user_id))
+        
+                    
 
         database.connection.commit()
         cur.close()
