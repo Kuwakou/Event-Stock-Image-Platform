@@ -1,7 +1,6 @@
 import os
 from flask import Flask
 from .extensions import database, csrf, bootstrap
-from hashlib import sha256
 
 
 # Base paths
