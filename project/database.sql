@@ -220,7 +220,7 @@ INSERT INTO image_license (image_id, license_id) VALUES
 
 -- CARTS
 INSERT INTO carts (id, user_id, created_at) VALUES
-(1,5,'2025-09-20'), (2,6,'2025-09-22');
+(1,5,'2025-09-20'), (2,9,'2025-09-22');
 
 -- CART ITEMS
 INSERT INTO cart_items (cart_id, image_id) VALUES
@@ -229,7 +229,7 @@ INSERT INTO cart_items (cart_id, image_id) VALUES
 -- ORDERS
 INSERT INTO orders (id, user_id, created_at, status, total_amount) VALUES
 (1,5,'2025-09-21','completed',21.49),
-(2,6,'2025-09-23','completed',26.99),
+(2,9,'2025-09-23','completed',26.99),
 (3,5,'2025-09-25','completed',20.99);
 
 -- ORDER ITEMS
