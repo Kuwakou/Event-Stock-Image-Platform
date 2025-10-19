@@ -1,4 +1,10 @@
-{% extends "base.html" %} {% block title %}Vendor Management Page{% endblock %}
+{% extends "base.html" %} {% block title %}
+{% if current_user_role == 'vendor' %}
+Vendor Management Page
+{% else %}
+Admin Management Page
+{% endif %}
+{% endblock %}
 {% block content %}
 <main class="py-4">
   <div class="container-fluid">
@@ -245,65 +251,81 @@
       </form>
 
     {% elif tab == 'users' %}
-  <table class="table table-striped align-middle mt-3">
-    <thead>
-      <tr>
-        <th>ID</th><th>Username</th><th>Email</th><th>Images</th><th>Action</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for v in users %}
+    <table class="table table-striped align-middle mt-3">
+      <thead>
         <tr>
-          <td>{{ v.id }}</td>
-          <td>{{ v.username }}</td>
-
-          <td>
-            {% if edit_user_id and (v.id|string) == (edit_user_id|string) %}
-              <input type="email"
-                     class="form-control form-control-sm"
-                     name="email"
-                     form="user-form-{{ v.id }}"
-                     value="{{ v.email }}"
-                     required>
-            {% else %}
-              {{ v.email }}
-            {% endif %}
-          </td>
-
-          <td>{{ v.image_count }}</td>
-
-          <td class="text-nowrap">
-            {% if edit_user_id and (v.id|string) == (edit_user_id|string) %}
-              <form id="user-form-{{ v.id }}" method="post" class="d-inline">
-                {{ form.csrf_token }}
-                <input type="hidden" name="action" value="edit_user_email">
-                <input type="hidden" name="user_id" value="{{ v.id }}">
-                <button class="btn btn-dark btn-sm">Save</button>
-              </form>
-              <a class="btn btn-outline-secondary btn-sm"
-                 href="{{ url_for('main.vendor_management', tab='users') }}">Cancel</a>
-            {% else %}
-              <a class="btn btn-outline-secondary btn-sm"
-                 href="{{ url_for('main.vendor_management', tab='users', edit_user_id=v.id) }}">
-                Edit
-              </a>
-
-              <form method="post" class="d-inline"
-                    onsubmit="return confirm('Delete vendor {{ v.username }}?');">
-                {{ form.csrf_token }}
-                <input type="hidden" name="action" value="delete_vendor">
-                <input type="hidden" name="delete_vendor_id" value="{{ v.id }}">
-                <button class="btn btn-outline-danger btn-sm">Delete</button>
-              </form>
-            {% endif %}
-          </td>
+          <th>ID</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Images</th>
+          <th>Role</th>
+          <th>Action</th>
         </tr>
-      {% else %}
-        <tr><td colspan="5" class="text-center text-muted py-4">No users</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {% for v in users %}
+          <tr>
+            <td>{{ v.id }}</td>
+            <td>{{ v.username }}</td>
 
+            <td>
+              {% if edit_user_id and (v.id|string) == (edit_user_id|string) %}
+                <input type="email"
+                      class="form-control form-control-sm"
+                      name="email"
+                      form="user-form-{{ v.id }}"
+                      value="{{ v.email }}"
+                      required>
+              {% else %}
+                {{ v.email }}
+              {% endif %}
+            </td>
+
+            <td>{{ v.image_count }}</td>
+
+            <td>
+              {% if edit_user_id and (v.id|string) == (edit_user_id|string) %}
+                <select class="form-select form-select-sm" name="role" form="user-form-{{ v.id }}">
+                  {% for r in ['admin','vendor','customer'] %}
+                    <option value="{{ r }}" {{ 'selected' if v.role == r else '' }}>{{ r }}</option>
+                  {% endfor %}
+                </select>
+              {% else %}
+                <span class="badge text-bg-secondary">{{ v.role }}</span>
+              {% endif %}
+            </td>
+
+            <td class="text-nowrap">
+              {% if edit_user_id and (v.id|string) == (edit_user_id|string) %}
+                <form id="user-form-{{ v.id }}" method="post" class="d-inline">
+                  {{ form.csrf_token }}
+                  <input type="hidden" name="action" value="edit_user">
+                  <input type="hidden" name="user_id" value="{{ v.id }}">
+                  <button class="btn btn-dark btn-sm">Save</button>
+                </form>
+                <a class="btn btn-outline-secondary btn-sm"
+                  href="{{ url_for('main.vendor_management', tab='users') }}">Cancel</a>
+              {% else %}
+                <a class="btn btn-outline-secondary btn-sm"
+                  href="{{ url_for('main.vendor_management', tab='users', edit_user_id=v.id) }}">
+                  Edit
+                </a>
+
+                  <form method="post" class="d-inline"
+                        onsubmit="return confirm('Delete vendor {{ v.username }}?');">
+                    {{ form.csrf_token }}
+                    <input type="hidden" name="action" value="delete_vendor">
+                    <input type="hidden" name="delete_vendor_id" value="{{ v.id }}">
+                    <button class="btn btn-outline-danger btn-sm">Delete</button>
+                  </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-4">No users</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
 
     {% elif tab == 'orders' %}
       <table class="table table-striped align-middle mt-3">

@@ -411,43 +411,6 @@ def vendor_management():
                 cursor.close()
             return redirect(url_for('main.vendor_management', tab='users'))
 
-        if action == 'deactivate_user':
-            uid    = request.form.get('user_id')
-            reason = request.form.get('reason') or None
-            try:
-                cursor = database.connection.cursor()
-                cursor.execute("""
-                    UPDATE users
-                       SET is_active=0, deactivated_at=NOW(), deactivated_reason=%s
-                     WHERE id=%s
-                """, (reason, uid))
-                database.connection.commit()
-                flash('User deactivated', 'success')
-            except Exception as e:
-                database.connection.rollback()
-                flash(f'Failed to deactivate: {e}', 'danger')
-            finally:
-                cursor.close()
-            return redirect(url_for('main.vendor_management', tab='users'))
-
-        if action == 'activate_user':
-            uid = request.form.get('user_id')
-            try:
-                cursor = database.connection.cursor()
-                cursor.execute("""
-                    UPDATE users
-                       SET is_active=1, deactivated_at=NULL, deactivated_reason=NULL
-                     WHERE id=%s
-                """, (uid,))
-                database.connection.commit()
-                flash('User re-activated', 'success')
-            except Exception as e:
-                database.connection.rollback()
-                flash(f'Failed to activate: {e}', 'danger')
-            finally:
-                cursor.close()
-            return redirect(url_for('main.vendor_management', tab='users'))
-
         if action == 'delete_vendor':
             delete_vendor_id = request.form.get('delete_vendor_id')
             if delete_vendor_id:
@@ -495,6 +458,30 @@ def vendor_management():
                 cursor.close()
             return redirect(url_for('main.vendor_management', tab='orders'))
         
+        if action == 'edit_user':
+            uid   = request.form.get('user_id')
+            email = request.form.get('email')
+            role  = request.form.get('role')
+
+            try:
+                cursor = database.connection.cursor()
+                cursor.execute("""
+                    UPDATE users
+                    SET email=%s,
+                        role=%s,
+                        updated_at=NOW()
+                    WHERE id=%s
+                """, (email, role, uid))
+                database.connection.commit()
+                flash('User updated successfully', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to update user: {e}', 'danger')
+            finally:
+                cursor.close()
+
+            return redirect(url_for('main.vendor_management', tab='users'))
+
         if action == 'edit_user_email':
             uid = int(request.form.get('user_id') or 0)
             new_email = (request.form.get('email') or '').strip().lower()
