@@ -19,7 +19,7 @@ DROP TABLE IF EXISTS users;
 CREATE TABLE users (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(100) UNIQUE NOT NULL,
-  firstName VARCHAR(100),
+  firstname VARCHAR(100),
   surname VARCHAR(100),
   email VARCHAR(100) UNIQUE NOT NULL,
   password_hash VARCHAR(255),
@@ -163,7 +163,7 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 -- SAMPLE DATA INSERTS
 
 -- USERS 
-INSERT INTO users (id, username, firstName, surname, email, password_hash, role) VALUES
+INSERT INTO users (id, username, firstname, surname, email, password_hash, role) VALUES
 (1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '5f6fcf358f1d94f7ccc683fa2056d82721f2d6c2a81b2676861a4d5d385d7c7f','admin'),
 (2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', 'bffc5bda5fbfcf60756392516fd2f63ed69572cbfd0227158f8601953838f412','admin'),
 (3, 'admin', 'Admin', 'System', 'admin.system@example.com', '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', 'admin'),
