@@ -185,7 +185,7 @@
               </a>
               {% else %}
               <!-- Customer -->
-              <a class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="./checkout.html">
+              <a class="list-group-item list-group-item-action d-flex align-items-center gap-2" href="{{ url_for('main.get_cart', user_id=current_user_id) }}">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
                   class="bi bi-bag-heart" viewBox="0 0 16 16">
                   <path fill-rule="evenodd"
