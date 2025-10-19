@@ -315,95 +315,271 @@ def delete_user(user_id):
 @bp.route('/admin/vendor/management', methods=['GET', 'POST'])
 @role_required('admin')
 def vendor_management():
-    """Unified page for vendor and admin to manage products"""
+    tab = request.args.get('tab', 'images')
+    edit_id = request.args.get('edit_id', type=int)
+    edit_user_id = request.args.get('edit_user_id', type=int)
+
     form = AddItemForm()
-    if form.validate_on_submit():
-        image_filename = None
-        if form.item_image.data:
-            image_filename = save_image(form.item_image.data)
-
-        cursor = database.connection.cursor()
-        cursor.execute("""
-            INSERT INTO images (title, description, resolution, format, upload_at, price, event_id, vendor_id, url)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """, (
-            form.title.data,
-            form.description.data,
-            float(form.price.data),
-            image_filename,
-            get_current_user_id(),
-            datetime.now(),
-            True
-        ))
-        database.connection.commit()
-        cursor.close()
-        flash('Product added successfully!', 'success')
-        return redirect(url_for('main.vendor_management'))
-
     user_id = get_current_user_id()
-    user_role = get_current_user_role()
 
     if request.method == 'POST':
-        delete_vendor_id = request.form.get('delete_vendor_id')
+        action = request.form.get('action')
 
-        # Admin delete vendor
-        if delete_vendor_id and user_role == 'admin':
+        if action == 'edit_image':
+            image_id = request.form.get('image_id')
+            title    = (request.form.get('title') or '').strip()
+            price    = request.form.get('price')
+            event_id = request.form.get('event_id')
+
             try:
-                cursor.execute("DELETE FROM images WHERE vendor_id=%s",
-                               (delete_vendor_id,))
-                cursor.execute("DELETE FROM users WHERE id=%s",
-                               (delete_vendor_id,))
+                cursor = database.connection.cursor()
+                cursor.execute("""
+                    UPDATE images
+                       SET title=%s,
+                           price=%s,
+                           event_id=%s
+                     WHERE id=%s
+                """, (title, float(price or 0), int(event_id), int(image_id)))
                 database.connection.commit()
-                flash('Vendor deleted successfully', 'success')
-                cursor.close()
-                return redirect(url_for('main.vendor_management'))
+                flash('Image updated', 'success')
             except Exception as e:
                 database.connection.rollback()
+                flash(f'Failed to update image: {e}', 'danger')
+            finally:
                 cursor.close()
-                flash(f'Error deleting vendor: {str(e)}', 'danger')
-                return redirect(url_for('main.vendor_management'))
+            return redirect(url_for('main.vendor_management', tab='images'))
 
-    if user_role == 'admin':
-        cursor = database.connection.cursor()
-        cursor.execute("""
-            SELECT *
+        if action == 'delete_image':
+            image_id = request.form.get('image_id')
+            try:
+                cursor = database.connection.cursor()
+                cursor.execute("DELETE FROM image_category WHERE image_id=%s", (image_id,))
+                cursor.execute("DELETE FROM image_license  WHERE image_id=%s", (image_id,))
+                cursor.execute("DELETE FROM cart_items     WHERE image_id=%s", (image_id,))
+                cursor.execute("DELETE FROM images         WHERE id=%s", (image_id,))
+                database.connection.commit()
+                flash('Image deleted', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to delete image: {e}', 'danger')
+            finally:
+                cursor.close()
+            return redirect(url_for('main.vendor_management', tab='images'))
+
+        if action == 'add_image':
+            image_filename = None
+            if form.image.data:
+                image_filename = save_image(form.image.data)
+            try:
+                cursor = database.connection.cursor()
+                cursor.execute("""
+                    INSERT INTO images
+                      (title, description, resolution, format, uploaded_at, price, event_id, vendor_id, url)
+                    VALUES
+                      (%s,    %s,          %s,         %s,     NOW(),      %s,    %s,       %s,        %s)
+                """, (
+                    (form.title.data or '').strip(),
+                    form.description.data or '',
+                    form.resolution.data,
+                    form.format.data,
+                    float(form.price.data or 0),
+                    int(form.event_id.data or 1),
+                    user_id,
+                    image_filename or ''
+                ))
+                database.connection.commit()
+                flash('Product added successfully!', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to add: {e}', 'danger')
+            finally:
+                cursor.close()
+            return redirect(url_for('main.vendor_management', tab='images'))
+
+        if action == 'change_role':
+            uid   = request.form.get('user_id')
+            new_r = request.form.get('role')
+            try:
+                cursor = database.connection.cursor()
+                cursor.execute("UPDATE users SET role=%s WHERE id=%s", (new_r, uid))
+                database.connection.commit()
+                flash('Role updated', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to change role: {e}', 'danger')
+            finally:
+                cursor.close()
+            return redirect(url_for('main.vendor_management', tab='users'))
+
+        if action == 'deactivate_user':
+            uid    = request.form.get('user_id')
+            reason = request.form.get('reason') or None
+            try:
+                cursor = database.connection.cursor()
+                cursor.execute("""
+                    UPDATE users
+                       SET is_active=0, deactivated_at=NOW(), deactivated_reason=%s
+                     WHERE id=%s
+                """, (reason, uid))
+                database.connection.commit()
+                flash('User deactivated', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to deactivate: {e}', 'danger')
+            finally:
+                cursor.close()
+            return redirect(url_for('main.vendor_management', tab='users'))
+
+        if action == 'activate_user':
+            uid = request.form.get('user_id')
+            try:
+                cursor = database.connection.cursor()
+                cursor.execute("""
+                    UPDATE users
+                       SET is_active=1, deactivated_at=NULL, deactivated_reason=NULL
+                     WHERE id=%s
+                """, (uid,))
+                database.connection.commit()
+                flash('User re-activated', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to activate: {e}', 'danger')
+            finally:
+                cursor.close()
+            return redirect(url_for('main.vendor_management', tab='users'))
+
+        if action == 'delete_vendor':
+            delete_vendor_id = request.form.get('delete_vendor_id')
+            if delete_vendor_id:
+                try:
+                    cursor = database.connection.cursor()
+                    cursor.execute("DELETE FROM images WHERE vendor_id=%s", (delete_vendor_id,))
+                    cursor.execute("DELETE FROM users  WHERE id=%s", (delete_vendor_id,))
+                    database.connection.commit()
+                    flash('Vendor deleted successfully', 'success')
+                except Exception as e:
+                    database.connection.rollback()
+                    flash(f'Error deleting vendor: {e}', 'danger')
+                finally:
+                    cursor.close()
+            return redirect(url_for('main.vendor_management', tab='users'))
+
+        if action == 'update_order_status':
+            order_id = request.form.get('order_id')
+            new_stat = request.form.get('status')
+            try:
+                cursor = database.connection.cursor()
+                cursor.execute("UPDATE orders SET status=%s WHERE id=%s", (new_stat, order_id))
+                database.connection.commit()
+                flash('Order status updated', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to update order: {e}', 'danger')
+            finally:
+                cursor.close()
+            return redirect(url_for('main.vendor_management', tab='orders'))
+
+        if action == 'update_order_total':
+            order_id = request.form.get('order_id')
+            total    = request.form.get('total_amount')
+            try:
+                cursor = database.connection.cursor()
+                cursor.execute("UPDATE orders SET total_amount=%s WHERE id=%s",
+                               (float(total or 0), order_id))
+                database.connection.commit()
+                flash('Order total updated', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to update total: {e}', 'danger')
+            finally:
+                cursor.close()
+            return redirect(url_for('main.vendor_management', tab='orders'))
+        
+        if action == 'edit_user_email':
+            uid = int(request.form.get('user_id') or 0)
+            new_email = (request.form.get('email') or '').strip().lower()
+
+            import re
+            if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', new_email):
+                flash('Invalid email format.', 'danger')
+                return redirect(url_for('main.vendor_management', tab='users'))
+
+            try:
+                cursor = database.connection.cursor()
+                cursor.execute(
+                    "UPDATE users SET email=%s, updated_at=NOW() WHERE id=%s",
+                    (new_email, uid)
+                )
+                database.connection.commit()
+                flash('Email updated.', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to update email: {e}', 'danger')
+            finally:
+                cursor.close()
+
+            return redirect(url_for('main.vendor_management', tab='users'))
+
+        if form.errors:
+            for _, errs in form.errors.items():
+                for msg in errs:
+                    flash(msg, 'danger')
+            return redirect(url_for('main.vendor_management', tab=tab))
+
+    images, users, orders, events = [], [], [], []
+
+    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
+
+    if tab == 'images':
+        cur.execute("""
+            SELECT i.id, i.title, i.price, i.url, i.uploaded_at,
+                   u.username AS vendor_name,
+                   e.name     AS event_name
             FROM images i
-            LEFT JOIN users u ON i.vendor_id = u.id
-            ORDER BY i.uploaded_at DESC
+            LEFT JOIN users  u ON u.id = i.vendor_id
+            LEFT JOIN events e ON e.id = i.event_id
+            ORDER BY i.uploaded_at DESC, i.id DESC
         """)
-        images = cursor.fetchall()
+        images = cur.fetchall()
 
-        cursor.execute("""
-            SELECT u.id, u.username, u.firstName, u.surname, u.email, u.role, u.created_at,
+        cur.execute("SELECT id, name FROM events ORDER BY name")
+        events = cur.fetchall()
+
+    elif tab == 'users':
+        cur.execute("""
+            SELECT u.id, u.username, u.email, u.role, u.created_at,
+                   IFNULL(u.is_active, 1) AS is_active,
                    COUNT(i.id) AS image_count
             FROM users u
             LEFT JOIN images i ON u.id = i.vendor_id
-            WHERE u.role = 'vendor'
-            GROUP BY u.id, u.username, u.firstName, u.surname, u.email, u.role, u.created_at
+            GROUP BY u.id, u.username, u.email, u.role, u.created_at, is_active
             ORDER BY u.created_at DESC
         """)
-        vendors = cursor.fetchall()
+        users = cur.fetchall()
 
-    else:
-        cursor = database.connection.cursor()
-        cursor.execute("""
-        SELECT i.*, 
-               u.username AS vendor_name,
-               GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv
-        FROM images i
-        LEFT JOIN users u ON u.id = i.vendor_id
-        LEFT JOIN image_category ic ON ic.image_id = i.id
-        LEFT JOIN categories c ON c.id = ic.category_id
-        WHERE i.vendor_id = %s
-        GROUP BY i.id, i.title, i.description, i.resolution, i.format, i.uploaded_at, i.price, i.event_id,
-            i.vendor_id, i.url, u.firstName, u.surname, c.name
-        ORDER BY i.uploaded_at DESC, i.id DESC
-        """, (user_id,))
-        images = cursor.fetchall()
-        vendors = []
-        cursor.close()
+    elif tab == 'orders':
+        cur.execute("""
+            SELECT o.id, o.created_at, o.status, o.total_amount,
+                   u.username AS customer
+            FROM orders o
+            JOIN users  u ON u.id = o.user_id
+            ORDER BY o.created_at DESC, o.id DESC
+        """)
+        orders = cur.fetchall()
 
-    return render_template('vendor_management.html', form=form, images=images, vendors=vendors, is_admin=(user_role == 'admin'))
+    cur.close()
+
+    return render_template(
+        'vendor_management.html',
+        tab=tab,
+        images=images,
+        users=users,
+        orders=orders,
+        events=events,
+        edit_id=edit_id,
+        edit_user_id=edit_user_id,
+        form=form,
+    )
 
 
 @bp.route("/checkout", methods=['GET', 'POST'])
@@ -418,7 +594,6 @@ def get_cart():
     if not user_cart:
         return render_template('checkout.html',user_id=user_id,form=form, total_items=0)
     
-    #get user_infos from user_id--------------------------
     cur.execute("SELECT username, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
     
@@ -655,7 +830,6 @@ def payment_info():
         flash("User not found!", "warning")
         return redirect(url_for("main.index"))
 
-    # GET user_personal_infos
     if request.method == "GET" and user_info:
         form.username.data = user_info["username"]
         form.email.data = user_info["email"]
@@ -711,7 +885,6 @@ def add_to_cart(image_id):
         flash('You need to log in to add items to your cart.', 'warning')
         return redirect(url_for('auth.login'))
 
-    #Get or create a cart for this user
     cursor = database.connection.cursor()
     cursor.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     cart = cursor.fetchone()
@@ -726,7 +899,6 @@ def add_to_cart(image_id):
         database.connection.commit()
         cart_id = cursor.lastrowid
 
-    #Add the item to cart_items
     try:
         cursor.execute("""
             INSERT INTO cart_items (cart_id, image_id, added_at)
