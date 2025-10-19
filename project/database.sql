@@ -1,3 +1,4 @@
+
 CREATE DATABASE IF NOT EXISTS IFN582;
 USE IFN582;
 
@@ -21,13 +22,8 @@ CREATE TABLE users (
   firstName VARCHAR(100),
   surname VARCHAR(100),
   email VARCHAR(100) UNIQUE NOT NULL,
-  phoneNumber VARCHAR(15),
   password_hash VARCHAR(255),
   role ENUM('admin', 'vendor', 'customer') NOT NULL,
-  -- admin/user 관리용 컬럼들 추가
-  is_active TINYINT(1) NOT NULL DEFAULT 1,
-  deactivated_at DATETIME NULL,
-  deactivated_reason VARCHAR(255) NULL,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -167,16 +163,13 @@ CREATE INDEX idx_payments_order_id ON payments(order_id);
 -- SAMPLE DATA INSERTS
 
 -- USERS 
-INSERT INTO users (id, username, firstName, surname, email, phoneNumber, password_hash, role) VALUES
-(1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '+61 410 000 101', '5f6fcf358f1d94f7ccc683fa2056d82721f2d6c2a81b2676861a4d5d385d7c7f','admin'),
-(2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', '+61 422 345 678', 'bffc5bda5fbfcf60756392516fd2f63ed69572cbfd0227158f8601953838f412','admin'),
-(3, 'admin', 'Admin', 'System', 'admin.system@example.com', '+61 7 0000 0000', '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', 'admin'),
-(4, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '+61 7 3000 0001', '7823dcdae7981ce97bdce89c29016631ca61904fdfadc1a8d671fd7e7422ca5b', 'vendor'),
-(5, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '+61 7 5522 0002', '2c0ccdae44015a4e1f7373d724655d613f3cb0cfd1bb71215e210d0a1cd8b255', 'vendor'),
-(6, 'venTest', 'Ven', 'Dor', 'ven.dor@example.com', '+61 7 2222 2222', '630ba09448af522154f38ef7685ef1f44b0f3e9430f80829a03ce24f400f3754', 'vendor'),
-(7, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com', '+61 409 876 543', '218a2e9b3f918fd16ae888d7e287c5b07e049fe35bee30d8515df5f790ca7f9d', 'customer'),
-(8, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '+61 7 4777 0003', '3730ef77e186d9bb70162ee5a6e109b2ccb31592d187f9c6328fb3b89abfd114', 'customer'),
-(9, 'cusTest', 'Cus', 'Tomer', 'cus.tomer@example.com', '+61 7 1111 2222', 'b6c45863875e34487ca3c155ed145efe12a74581e27befec5aa661b8ee8ca6dd', 'customer');
+INSERT INTO users (id, username, firstName, surname, email, password_hash, role) VALUES
+(1, 'adabell', 'Ada', 'Bell', 'ada.bell@example.com', '5f6fcf358f1d94f7ccc683fa2056d82721f2d6c2a81b2676861a4d5d385d7c7f','admin'),
+(2, 'nolansmith', 'Nolan', 'Smith', 'nolan.smith@example.com', 'bffc5bda5fbfcf60756392516fd2f63ed69572cbfd0227158f8601953838f412','admin'),
+(3, 'veramartinez', 'Vera', 'Martinez', 'vera.martinez@example.com', '7823dcdae7981ce97bdce89c29016631ca61904fdfadc1a8d671fd7e7422ca5b', 'vendor'),
+(4, 'omargabi', 'Omar', 'Gabi', 'omar.gabi@example.com', '2c0ccdae44015a4e1f7373d724655d613f3cb0cfd1bb71215e210d0a1cd8b255', 'vendor'),
+(5, 'chloewill', 'Chloe', 'Will', 'chloe.will@example.com',  '218a2e9b3f918fd16ae888d7e287c5b07e049fe35bee30d8515df5f790ca7f9d', 'customer'),
+(6, 'benjohnson', 'Ben', 'Johnson', 'ben.johnson@example.com', '3730ef77e186d9bb70162ee5a6e109b2ccb31592d187f9c6328fb3b89abfd114', 'customer');
 
 -- EVENTS
 INSERT INTO events (id, name, event_date, location, description) VALUES
