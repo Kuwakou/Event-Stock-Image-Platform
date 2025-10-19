@@ -1,5 +1,7 @@
 import os
 from flask import Flask
+
+from project.db import get_current_user_role
 from .extensions import database, csrf, bootstrap
 
 
@@ -46,7 +48,6 @@ def create_app():
 
     @app.context_processor
     def inject_user_role():
-        from project.db import get_current_user_role
         return dict(current_user_role=get_current_user_role())
 
     from .views import bp as main_bp

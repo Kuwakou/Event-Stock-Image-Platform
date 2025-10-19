@@ -312,13 +312,11 @@ def delete_user(user_id):
     return redirect(url_for('main.vendor_management'))
 
 
-@bp.route('/vendor/management', methods=['GET', 'POST'])
-@role_required('vendor', 'admin')
+@bp.route('/admin/vendor/management', methods=['GET', 'POST'])
+@role_required('admin')
 def vendor_management():
     """Unified page for vendor and admin to manage products"""
-    from .forms import AddItemForm
     form = AddItemForm()
-
     if form.validate_on_submit():
         image_filename = None
         if form.item_image.data:
