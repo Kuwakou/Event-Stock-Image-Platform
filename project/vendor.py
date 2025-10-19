@@ -3,6 +3,8 @@ import uuid
 import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session, abort
 from werkzeug.utils import secure_filename
+
+from project.db import get_current_user_role
 from . import database
 from .forms import VendorUploadFormDB, VendorEditFormDB
 import re
@@ -66,9 +68,7 @@ def _remove_uploaded_file(url: str):
 
 
 def _current_user_id():
-    # uid = session.get('user', {}).get('user_id')
-    uid = session['user']['user_id']
-    print('user id: ', uid)
+    uid = session.get('user', {}).get('user_id')
     if not uid:
         abort(403)
     return uid
@@ -205,6 +205,7 @@ def management():
         form.event_id.choices = [(1, 'General')]
 
     uid = _current_user_id()
+    user_role = get_current_user_role()
 
     if request.method == 'POST':
         if not form.validate_on_submit():

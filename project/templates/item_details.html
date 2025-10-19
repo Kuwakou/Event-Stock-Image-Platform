@@ -24,6 +24,17 @@ block content %}
           <span class="badge text-bg-light text-dark border px-3 py-2">
             ${{ "%.2f"|format(item.price | default(0.0)) }}
           </span>
+
+          <form
+            action="{{ url_for('main.add_to_cart', image_id=item.id) }}"
+            method="post"
+            class="ms-2"
+          >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button type="submit" class="btn btn-primary btn-sm">
+              Add to Cart
+            </button>
+          </form>
         </div>
       </div>
       <p class="lead text-body-secondary mb-4">

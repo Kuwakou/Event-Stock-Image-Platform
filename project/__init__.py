@@ -4,6 +4,7 @@ from flask import Flask
 from project.db import get_current_user_role
 from .extensions import database, csrf, bootstrap
 
+
 # Base paths
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
@@ -23,6 +24,7 @@ def create_app():
         template_folder=TEMPLATE_DIR,
         static_folder=STATIC_DIR,
     )
+
     app.config.update(
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
@@ -47,7 +49,7 @@ def create_app():
     @app.context_processor
     def inject_user_role():
         return dict(current_user_role=get_current_user_role())
-      
+
     from .views import bp as main_bp
     app.register_blueprint(main_bp)
     from .vendor import bp as vendor_bp
