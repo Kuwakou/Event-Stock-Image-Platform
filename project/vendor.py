@@ -205,7 +205,6 @@ def management():
         form.event_id.choices = [(1, 'General')]
 
     uid = _current_user_id()
-    user_role = get_current_user_role()
 
     if request.method == 'POST':
         if not form.validate_on_submit():
@@ -219,7 +218,7 @@ def management():
                 flash(str(e), 'danger')
             else:
                 uploaded_at = datetime.date.today()
-                price_val = float(
+                price = float(
                     form.price.data) if form.price.data is not None else 0.0
                 cur.execute(
                     """INSERT INTO images
@@ -230,8 +229,7 @@ def management():
                         form.description.data or "",
                         form.resolution.data,
                         form.format.data,
-                        uploaded_at,
-                        price_val,
+                        price,
                         form.event_id.data,
                         uid,
                         filename_only
@@ -249,7 +247,6 @@ def management():
     images = cur.fetchall()
     cur.close()
     return render_template('vendor_management.html', form=form, images=images)
-
 
 @bp.get('/gallery')
 def my_gallery():
