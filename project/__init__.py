@@ -1,5 +1,5 @@
 import os
-from flask import Flask
+from flask import Flask, render_template
 
 from project.db import get_current_user_role
 from .extensions import database, csrf, bootstrap
@@ -47,6 +47,15 @@ def create_app():
     @app.context_processor
     def inject_user_role():
         return dict(current_user_role=get_current_user_role())
+    
+    @app.errorhandler(404)
+    def handle_404(e):
+        return render_template("error.html", code=404, message=e.description or "Page not found"), 404
+
+    @app.errorhandler(500)
+    def handle_500(e):
+        # e.original_exception it can be exist or not
+        return render_template("error.html", code=500, message="Internal server error"), 500
 
     from .views import bp as main_bp
     app.register_blueprint(main_bp)
