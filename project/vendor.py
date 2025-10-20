@@ -29,10 +29,10 @@ def _delete_file_if_unreferenced(url: str) -> bool:
     if not _is_user_upload(url):
         return False
 
-    cur = database.connection.cursor()
-    cur.execute("SELECT COUNT(*) AS c FROM images WHERE url=%s", (url,))
-    still = cur.fetchone()["c"]
-    cur.close()
+    cursor = database.connection.cursor()
+    cursor.execute("SELECT COUNT(*) AS c FROM images WHERE url=%s", (url,))
+    still = cursor.fetchone()["c"]
+    cursor.close()
     if still > 0:
         return False
 
@@ -91,10 +91,10 @@ def _save_to_uploads(fs) -> str:
 
 
 def _get_image(image_id: int, owner_id: int):
-    cur = database.connection.cursor()
-    cur.execute("SELECT * FROM images WHERE id=%s", (image_id,))
-    row = cur.fetchone()
-    cur.close()
+    cursor = database.connection.cursor()
+    cursor.execute("SELECT * FROM images WHERE id=%s", (image_id,))
+    row = cursor.fetchone()
+    cursor.close()
     if not row:
         abort(404)
     if int(row['vendor_id']) != int(owner_id):
@@ -108,11 +108,11 @@ def edit(image_id):
     img = _get_image(image_id, uid)
 
     form = VendorEditFormDB()
-    cur = database.connection.cursor()
+    cursor = database.connection.cursor()
     try:
         try:
-            cur.execute("SELECT id, name FROM events ORDER BY name")
-            evs = cur.fetchall()
+            cursor.execute("SELECT id, name FROM events ORDER BY name")
+            evs = cursor.fetchall()
             form.event_id.choices = [(e['id'], e['name'])
                                      for e in evs] if evs else [(1, 'General')]
         except Exception:
@@ -133,7 +133,7 @@ def edit(image_id):
                 _remove_uploaded_file(img['url'])
 
             try:
-                cur.execute("""
+                cursor.execute("""
                     UPDATE images
                        SET title=%s,
                            description=%s,
@@ -173,7 +173,7 @@ def edit(image_id):
         return render_template('vendor_edit.html', form=form, image=img)
 
     finally:
-        cur.close()
+        cursor.close()
 
 
 @bp.post('/delete/<int:image_id>')
@@ -181,10 +181,10 @@ def delete(image_id):
     uid = _current_user_id()
     img = _get_image(image_id, uid)
 
-    cur = database.connection.cursor()
-    cur.execute("DELETE FROM images WHERE id=%s", (image_id,))
+    cursor = database.connection.cursor()
+    cursor.execute("DELETE FROM images WHERE id=%s", (image_id,))
     database.connection.commit()
-    cur.close()
+    cursor.close()
 
     _remove_uploaded_file(img['url'])
     flash('Image deleted.', 'success')
@@ -194,11 +194,11 @@ def delete(image_id):
 @bp.route('/management', methods=['GET', 'POST'])
 def management():
     form = VendorUploadFormDB()
-    cur = database.connection.cursor()
+    cursor = database.connection.cursor()
 
     try:
-        cur.execute("SELECT id, name FROM events ORDER BY name")
-        events = cur.fetchall()
+        cursor.execute("SELECT id, name FROM events ORDER BY name")
+        events = cursor.fetchall()
         form.event_id.choices = [(e['id'], e['name'])
                                  for e in events] if events else [(1, 'General')]
     except Exception:
@@ -220,7 +220,7 @@ def management():
                 uploaded_at = datetime.date.today()
                 price = float(
                     form.price.data) if form.price.data is not None else 0.0
-                cur.execute(
+                cursor.execute(
                     """INSERT INTO images
                        (title, description, resolution, format, uploaded_at, price, event_id, vendor_id, url)
                        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
@@ -237,16 +237,16 @@ def management():
                     )
                 )
                 database.connection.commit()
-                cur.close()
+                cursor.close()
                 flash("Image uploaded!", "success")
                 return redirect(url_for('vendor.management'))
 
-    cur.execute(
+    cursor.execute(
         "SELECT * FROM images WHERE vendor_id=%s ORDER BY uploaded_at DESC, id DESC",
         (uid,)
     )
-    images = cur.fetchall()
-    cur.close()
+    images = cursor.fetchall()
+    cursor.close()
     return render_template('vendor_management.html', form=form, images=images)
 
 @bp.get('/gallery')
@@ -259,12 +259,12 @@ def my_gallery():
 
 @bp.get('/gallery/<int:vendor_id>')
 def gallery(vendor_id):
-    cur = database.connection.cursor()
+    cursor = database.connection.cursor()
 
     try:
-        cur.execute(
+        cursor.execute(
             "SELECT id, firstname, surname FROM users WHERE id=%s AND role='vendor'", (vendor_id,))
-        vendor_data = cur.fetchone()
+        vendor_data = cursor.fetchone()
         vendor = {name: vendor_data['firstname'] + ' ' +
                   vendor_data['surname'] for name in ('id', 'name')}
     except Exception:
@@ -275,7 +275,7 @@ def gallery(vendor_id):
     where_sql = "WHERE i.vendor_id=%s"
     params = [vendor_id]
 
-    cur.execute(f"""
+    cursor.execute(f"""
         SELECT
             i.id, i.title, i.price, i.url, i.uploaded_at, i.resolution, i.format,
             e.name AS event_name,
@@ -289,8 +289,8 @@ def gallery(vendor_id):
         ORDER BY i.uploaded_at DESC, i.id DESC
     """, params)
 
-    images = cur.fetchall()
-    cur.close()
+    images = cursor.fetchall()
+    cursor.close()
 
     for row in images:
         row['categories'] = (row.get('categories_csv') or '').split(
