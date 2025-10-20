@@ -3,6 +3,8 @@ import uuid
 import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session, abort
 from werkzeug.utils import secure_filename
+
+from project.db import get_current_user_role
 from . import database
 from .forms import VendorUploadFormDB, VendorEditFormDB
 import re
@@ -66,9 +68,7 @@ def _remove_uploaded_file(url: str):
 
 
 def _current_user_id():
-    # uid = session.get('user', {}).get('user_id')
-    uid = session['user']['user_id']
-    print('user id: ', uid)
+    uid = session.get('user', {}).get('user_id')
     if not uid:
         abort(403)
     return uid
@@ -218,7 +218,7 @@ def management():
                 flash(str(e), 'danger')
             else:
                 uploaded_at = datetime.date.today()
-                price_val = float(
+                price = float(
                     form.price.data) if form.price.data is not None else 0.0
                 cur.execute(
                     """INSERT INTO images
@@ -229,8 +229,7 @@ def management():
                         form.description.data or "",
                         form.resolution.data,
                         form.format.data,
-                        uploaded_at,
-                        price_val,
+                        price,
                         form.event_id.data,
                         uid,
                         filename_only
@@ -248,7 +247,6 @@ def management():
     images = cur.fetchall()
     cur.close()
     return render_template('vendor_management.html', form=form, images=images)
-
 
 @bp.get('/gallery')
 def my_gallery():
