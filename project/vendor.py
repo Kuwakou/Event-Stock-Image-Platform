@@ -229,6 +229,7 @@ def management():
                         form.description.data or "",
                         form.resolution.data,
                         form.format.data,
+                        uploaded_at,
                         price,
                         form.event_id.data,
                         uid,
