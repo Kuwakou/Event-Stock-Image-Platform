@@ -45,12 +45,14 @@ block content %}
     <section class="row g-3 align-items-center">
       <div class="col-6 col-md-3">
         <div class="small text-muted">Views</div>
-        <div class="h5 mb-0">{{ "{:,}".format(item.views | default(0)) }}</div>
+        <div class="h5 mb-0">
+          {{ "{:,}".format(item.views | default(0, true)) }}
+        </div>
       </div>
       <div class="col-6 col-md-3">
         <div class="small text-muted">Downloads</div>
         <div class="h5 mb-0">
-          {{ "{:,}".format(item.downloads | default(0)) }}
+          {{ "{:,}".format(item.downloads | default(0, true)) }}
         </div>
       </div>
       <div class="col-12 col-md-4">
