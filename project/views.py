@@ -10,6 +10,7 @@ from datetime import datetime
 from werkzeug.utils import secure_filename
 import MySQLdb.cursors
 
+
 bp = Blueprint('main', __name__)
 
 UPLOAD_FOLDER = 'project/static/uploads'
@@ -166,6 +167,10 @@ def item_detail(id):
     cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cursor.execute('SELECT * FROM images WHERE id = %s', (id,))
     row = cursor.fetchone()
+
+    if row is None:
+        abort(404, description="Image not found")
+
     cursor.execute(
         'SELECT firstname, surname FROM users WHERE id = %s', (row['vendor_id'],))
     vendor_row = cursor.fetchone()
@@ -178,9 +183,6 @@ def item_detail(id):
         """, (id,))
     categories = cursor.fetchall()
     cursor.close()
-
-    if row is None:
-        abort(404, description="Image not found")
 
     image = Image(
         id=row['id'],
@@ -752,3 +754,7 @@ def add_to_cart(image_id):
         cursor.close()
 
     return redirect(url_for('main.item_detail', id=image_id))
+
+@bp.get('/500')
+def boom():
+    abort(500)
