@@ -500,7 +500,7 @@ def remove_item():
 
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
-
+    
     if not user_cart:
         flash("No cart found for this user")
         return redirect(url_for("main.remove_item", user_id=user_id))
@@ -512,6 +512,7 @@ def remove_item():
     WHERE c.user_id = %s AND ci.image_id = %s
     """, (user_id, images_id))
     result = cur.fetchone()
+   
 
     if result:
         cart_id = result['cart_id']
@@ -548,7 +549,7 @@ def clear_cart():
         if user_cart:
             cur.execute("DELETE FROM cart_items WHERE cart_id=%s",
                         (user_cart['id'],))
-            cur.execute("DELETE FROM carts WHERE id=%s", (user_cart['id'],))
+            # cur.execute("DELETE FROM carts WHERE id=%s", (user_cart['id'],))
             database.connection.commit()
             flash("Cart cleared!", "success")
             cur.close()
@@ -668,6 +669,7 @@ def payment_info():
         form.username.data = user_info["username"]
         form.email.data = user_info["email"]
 
+
     if form.validate_on_submit():
         username = form.username.data
         email = form.email.data
@@ -707,8 +709,6 @@ def payment_info():
         #Delete cart from user_id
         cur.execute("DELETE FROM carts where user_id=%s",(user_id))
         
-                    
-
         database.connection.commit()
         cur.close()
         flash("Payment Succeed！", "success")
