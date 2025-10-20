@@ -73,7 +73,7 @@ def index():
     like_query = f"%{search_query}%" if search_query else None
     category_query = f"%{category_filter}%" if category_filter else None
 
-    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
 
     base_sql = """
         SELECT
@@ -138,18 +138,18 @@ def index():
     else:
         base_sql += " ORDER BY i.uploaded_at DESC, i.id DESC"
 
-    cur.execute(base_sql, params)
-    items = cur.fetchall()
-    cur.close()
+    cursor.execute(base_sql, params)
+    items = cursor.fetchall()
+    cursor.close()
 
     for row in items:
         csv = row.get('categories_csv')
         row['categories'] = csv.split('||') if csv else []
 
-    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
-    cur.execute("SELECT name FROM categories ORDER BY name")
-    categories = [row['name'] for row in cur.fetchall()]
-    cur.close()
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cursor.execute("SELECT name FROM categories ORDER BY name")
+    categories = [row['name'] for row in cursor.fetchall()]
+    cursor.close()
 
     return render_template(
         'index.html',
