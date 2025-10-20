@@ -722,7 +722,7 @@ def add_to_cart(image_id):
     user_id = get_current_user_id()
     if not user_id:
         flash('You need to log in to add items to your cart.', 'warning')
-        return redirect(url_for('auth.login'))
+        return redirect(url_for('main.login'))
 
     cursor = database.connection.cursor()
     cursor.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
