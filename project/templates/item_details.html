@@ -31,9 +31,11 @@ block content %}
             class="ms-2"
           >
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            {% if current_user_role == 'customer' %}
             <button type="submit" class="btn btn-primary btn-sm">
               Add to Cart
             </button>
+            {% endif %}
           </form>
         </div>
       </div>
