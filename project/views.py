@@ -548,7 +548,6 @@ def clear_cart():
         if user_cart:
             cur.execute("DELETE FROM cart_items WHERE cart_id=%s",
                         (user_cart['id'],))
-            cur.execute("DELETE FROM carts WHERE id=%s", (user_cart['id'],))
             database.connection.commit()
             flash("Cart cleared!", "success")
             cur.close()
