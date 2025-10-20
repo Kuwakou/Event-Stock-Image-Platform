@@ -320,10 +320,10 @@ def vendor_management():
     form = AddItemForm()
     user_id = get_current_user_id()
 
-    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
-    cur.execute("SELECT id, name FROM events ORDER BY name")
-    events = cur.fetchall()
-    cur.close()
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cursor.execute("SELECT id, name FROM events ORDER BY name")
+    events = cursor.fetchall()
+    cursor.close()
 
     form.event_id.choices = [(e['id'], e['name']) for e in events]
 
