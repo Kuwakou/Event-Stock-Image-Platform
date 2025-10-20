@@ -1,3 +1,4 @@
+
 from flask import redirect, session, url_for
 from .models import UserAccount, UserInfo
 from .extensions import database
@@ -5,7 +6,7 @@ from .extensions import database
 def check_for_user(username, password):
     cursor = database.connection.cursor()
     cursor.execute("""
-        SELECT id, username, password_hash, email, firstname, surname
+        SELECT id, username, password_hash, email, firstName, surname, role
         FROM users
         WHERE username = %s AND password_hash = %s
     """, (username, password))
