@@ -78,7 +78,7 @@ class VendorUploadFormDB(FlaskForm):
                                 _stripper], validators=[Optional()])
     event_id = SelectField('Event', coerce=int, validators=[DataRequired()])
     resolution = SelectField(
-        'Resolution', choices=[...], validators=[DataRequired()])
+        'Resolution', choices=resolutions, validators=[DataRequired()])
     format = SelectField('Format', choices=[
         ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[DataRequired()])
     price = DecimalField('Price', places=2, validators=[
