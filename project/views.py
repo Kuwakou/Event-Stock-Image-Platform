@@ -542,9 +542,6 @@ def get_cart():
     
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
-
-    if not user_cart:
-        abort(404, description="We can't find the cart")
     
     cur.execute("SELECT username, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
@@ -819,7 +816,8 @@ def payment_info():
         """, (payment_id,order_id, total_amount, method, payment_status, datetime.now(), accountname))
 
 
-        cur.execute("DELETE FROM carts where user_id=%s",(user_id))
+        #Delete cart from user_id
+        cur.execute("DELETE FROM carts where user_id=%s",(user_id,))
         
                     
 
