@@ -84,6 +84,7 @@ def index():
             i.resolution,
             i.uploaded_at,
             i.vendor_id,
+            u.username AS vendor_name,
             e.name AS event_name,
             i.views
         FROM images i
