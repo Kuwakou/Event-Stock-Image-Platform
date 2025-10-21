@@ -28,8 +28,8 @@ def create_app():
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="Jeonghanwonwoo17",
-        MYSQL_DB="IFN582",
+        MYSQL_PASSWORD="ifn582pw",
+        MYSQL_DB="ifn582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
         UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
@@ -39,7 +39,7 @@ def create_app():
     database.init_app(app)
     csrf.init_app(app)
     bootstrap.init_app(app)
-    
+
     @app.context_processor
     def inject_categories():
         return dict(categories=_fetch_categories())
@@ -47,7 +47,7 @@ def create_app():
     @app.context_processor
     def inject_user_role():
         return dict(current_user_role=get_current_user_role())
-    
+
     @app.errorhandler(404)
     def handle_404(e):
         return render_template("error.html", code=404, message=e.description or "Page not found"), 404
