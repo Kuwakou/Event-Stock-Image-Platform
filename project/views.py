@@ -84,15 +84,7 @@ def index():
             i.resolution,
             i.uploaded_at,
             i.vendor_id,
-            COALESCE(
-                NULLIF(CONCAT_WS(' ',
-                    NULLIF(u.firstname, ''),
-                    NULLIF(u.surname, '')
-                ), ''),
-                CONCAT('Vendor #', i.vendor_id)
-            ) AS vendor_name,
             e.name AS event_name,
-            GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS categories_csv,
             i.views
         FROM images i
         LEFT JOIN users          u  ON u.id = i.vendor_id
@@ -617,7 +609,6 @@ def get_download():
             "cart_download.html",
             user_id=user_id,
             order_item=order_details,
-
         )
 
     return render_template(
