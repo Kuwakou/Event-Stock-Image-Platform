@@ -320,10 +320,10 @@ def vendor_management():
     form = AddItemForm()
     user_id = get_current_user_id()
 
-    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
-    cur.execute("SELECT id, name FROM events ORDER BY name")
-    events = cur.fetchall()
-    cur.close()
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cursor.execute("SELECT id, name FROM events ORDER BY name")
+    events = cursor.fetchall()
+    cursor.close()
 
     form.event_id.choices = [(e['id'], e['name']) for e in events]
 
@@ -743,6 +743,17 @@ def add_to_cart(image_id):
         )
         database.connection.commit()
         cart_id = cursor.lastrowid
+
+    # Check for existing (cart_id, image_id) combination, if exists, do not add again
+    cursor.execute("""
+        SELECT 1 FROM cart_items WHERE cart_id = %s AND image_id = %s
+    """, (cart_id, image_id))
+    existing_item = cursor.fetchone()
+
+    if existing_item:
+        flash("This item is already in your cart.", "info")
+        cursor.close()
+        return redirect(url_for('main.item_detail', id=image_id))
 
     try:
         cursor.execute("""
