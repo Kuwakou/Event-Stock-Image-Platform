@@ -424,14 +424,15 @@ def get_cart():
     form = CheckoutForm()
 
     user_id = get_current_user_id()
+    session['user_id']=user_id
     if not user_id:
-        return render_template('404.html')
+        abort(404, description="We can't find the user")
     
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
 
     if not user_cart:
-        return render_template('404.html')
+        abort(404, description="We can't find the cart")
     
     cur.execute("SELECT username, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
@@ -489,7 +490,7 @@ def get_cart():
     form.username.data = user_info['username']
     form.email.data=user_info['email']
     
-    session['user_id']=user_id
+    
     cur.close() 
     return render_template("checkout.html",user_id=user_id, cart_item = cart_details, 
                            total = round(total,2),total_items=total_items, user_infos=user_infos,form=form)  #total="{:.2f}".format(total)
@@ -608,8 +609,6 @@ def get_download():
 
         cur.close()
 
-        session['order_details'] = order_details
-        session['total_items'] = total_items
         return render_template("cart_download.html", user_id=user_id, order_item=order_details)
 
     order_details = session.get('order_details', [])
