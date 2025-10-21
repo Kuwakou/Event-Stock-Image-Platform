@@ -410,17 +410,21 @@ def vendor_management():
         edit_id=edit_id,
     )
 
-@bp.route("/checkout", methods=['GET', 'POST'])
+@bp.route("/checkout/", methods=['GET', 'POST'])
 def get_cart():
     cur = database.connection.cursor()
     form = CheckoutForm()
 
     user_id = get_current_user_id()
+    session['user_id']=user_id
+    if not user_id:
+        abort(404, description="We can't find the user")
+    
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
 
     if not user_cart:
-        return render_template('checkout.html',user_id=user_id,form=form, total_items=0)
+        abort(404, description="We can't find the cart")
     
     cur.execute("SELECT username, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
@@ -478,7 +482,7 @@ def get_cart():
     form.username.data = user_info['username']
     form.email.data=user_info['email']
     
-    session['user_id']=user_id
+    
     cur.close() 
     return render_template("checkout.html",user_id=user_id, cart_item = cart_details, 
                            total = round(total,2),total_items=total_items, user_infos=user_infos,form=form)  #total="{:.2f}".format(total)
@@ -494,7 +498,7 @@ def remove_item():
 
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
-
+    
     if not user_cart:
         flash("No cart found for this user")
         return redirect(url_for("main.remove_item", user_id=user_id))
@@ -506,6 +510,7 @@ def remove_item():
     WHERE c.user_id = %s AND ci.image_id = %s
     """, (user_id, images_id))
     result = cur.fetchone()
+   
 
     if result:
         cart_id = result['cart_id']
@@ -596,8 +601,6 @@ def get_download():
 
         cur.close()
 
-        session['order_details'] = order_details
-        session['total_items'] = total_items
         return render_template("cart_download.html", user_id=user_id, order_item=order_details)
 
     order_details = session.get('order_details', [])

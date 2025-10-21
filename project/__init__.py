@@ -28,7 +28,7 @@ def create_app():
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="adminpassword",
+        MYSQL_PASSWORD="Jeonghanwonwoo17",
         MYSQL_DB="IFN582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
