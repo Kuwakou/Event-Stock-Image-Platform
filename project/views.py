@@ -416,12 +416,14 @@ def get_cart():
     form = CheckoutForm()
 
     user_id = get_current_user_id()
-    session['user_id']=user_id
+    
     if not user_id:
         abort(404, description="We can't find the user")
     
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
+    # if not user_cart:   #TBC, because there is no cart_item data related to new users, so it needs to be fixed.
+    #     abort(404, description="We can't find the cart")
     
     cur.execute("SELECT username, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
@@ -433,6 +435,7 @@ def get_cart():
 
     cur.execute("SELECT image_id from cart_items WHERE cart_id = %s",
                 (user_cart['id'],))
+
     image_id_in_cart = cur.fetchall()
     image_id_in_cart = list(image_id_in_cart)
 
@@ -471,7 +474,7 @@ def get_cart():
                 "licenses": licenseName,
                 "url": item['url'][0] if isinstance(item['url'], list) else item['url']
             }
-
+        print(cart_item_clean['category'])
         cart_details.append(cart_item_clean)
         total_items += 1  # TBC
         total += item['price']
@@ -698,8 +701,7 @@ def payment_info():
 
         #Delete cart from user_id
         cur.execute("DELETE FROM carts where user_id=%s",(user_id,))
-        
-                    
+        #cur.execute("DELETE FROM cart_items where cart_id=%s", (cart_id))            
 
         database.connection.commit()
         cur.close()
