@@ -10,6 +10,7 @@ from datetime import datetime
 from werkzeug.utils import secure_filename
 import MySQLdb.cursors
 
+
 bp = Blueprint('main', __name__)
 
 UPLOAD_FOLDER = 'project/static/uploads'
@@ -72,7 +73,7 @@ def index():
     like_query = f"%{search_query}%" if search_query else None
     category_query = f"%{category_filter}%" if category_filter else None
 
-    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
 
     base_sql = """
         SELECT
@@ -137,18 +138,18 @@ def index():
     else:
         base_sql += " ORDER BY i.uploaded_at DESC, i.id DESC"
 
-    cur.execute(base_sql, params)
-    items = cur.fetchall()
-    cur.close()
+    cursor.execute(base_sql, params)
+    items = cursor.fetchall()
+    cursor.close()
 
     for row in items:
         csv = row.get('categories_csv')
         row['categories'] = csv.split('||') if csv else []
 
-    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
-    cur.execute("SELECT name FROM categories ORDER BY name")
-    categories = [row['name'] for row in cur.fetchall()]
-    cur.close()
+    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cursor.execute("SELECT name FROM categories ORDER BY name")
+    categories = [row['name'] for row in cursor.fetchall()]
+    cursor.close()
 
     return render_template(
         'index.html',
@@ -166,6 +167,10 @@ def item_detail(id):
     cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cursor.execute('SELECT * FROM images WHERE id = %s', (id,))
     row = cursor.fetchone()
+
+    if row is None:
+        abort(404, description="Image not found")
+
     cursor.execute(
         'SELECT firstname, surname FROM users WHERE id = %s', (row['vendor_id'],))
     vendor_row = cursor.fetchone()
@@ -178,10 +183,6 @@ def item_detail(id):
         """, (id,))
     categories = cursor.fetchall()
     cursor.close()
-
-    if row is None:
-        abort(404, description="Image not found")
-        return render_template("404.html")
 
     image = Image(
         id=row['id'],
@@ -727,7 +728,7 @@ def add_to_cart(image_id):
     user_id = get_current_user_id()
     if not user_id:
         flash('You need to log in to add items to your cart.', 'warning')
-        return redirect(url_for('auth.login'))
+        return redirect(url_for('main.login'))
 
     cursor = database.connection.cursor()
     cursor.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
@@ -757,3 +758,7 @@ def add_to_cart(image_id):
         cursor.close()
 
     return redirect(url_for('main.item_detail', id=image_id))
+
+@bp.get('/500')
+def boom():
+    abort(500)
