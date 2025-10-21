@@ -72,7 +72,7 @@ class VendorUploadFormDB(FlaskForm):
         'Title',
         filters=[_stripper],
         validators=[DataRequired(
-            message="Title is required."), Length(max=200)]
+            message="Title is required."), Length(max=255)]
     )
     description = TextAreaField('Description', filters=[
                                 _stripper], validators=[Optional()])
@@ -96,7 +96,7 @@ class VendorUploadFormDB(FlaskForm):
 
 class VendorEditFormDB(FlaskForm):
     title = StringField('Title', filters=[_stripper], validators=[
-                        DataRequired(), Length(max=200)])
+                        DataRequired(), Length(max=255)])
     description = TextAreaField('Description', validators=[Optional()])
     event_id = SelectField('Event', coerce=int, validators=[DataRequired()])
     resolution = SelectField(

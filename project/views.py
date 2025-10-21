@@ -309,24 +309,21 @@ def delete_user(user_id):
 @role_required('admin')
 def vendor_management():
     tab = request.args.get('tab', 'images')
-    edit_id = request.args.get('edit_id', type=int)          # 이미지 편집 대상 id
-    edit_user_id = request.args.get('edit_user_id', type=int)  # 유저 편집 대상 id
+    edit_id = request.args.get('edit_id', type=int)          
+    edit_user_id = request.args.get('edit_user_id', type=int)
 
     form = AddItemForm()
     user_id = get_current_user_id()
 
-    # 이벤트 드롭다운 세팅
     cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cur.execute("SELECT id, name FROM events ORDER BY name")
     events = cur.fetchall()
     cur.close()
     form.event_id.choices = [(e['id'], e['name']) for e in events]
 
-    # ---------- POST 핸들링 ----------
     if request.method == 'POST':
         action = request.form.get('action')
 
-        # (A) 이미지 추가
         if (action == 'add_image') or (tab == 'images' and form.submit.data):
             if not form.validate_on_submit():
                 for field, errs in form.errors.items():
@@ -366,7 +363,6 @@ def vendor_management():
 
             return redirect(url_for('main.vendor_management', tab='images'))
 
-        # (B) 이미지 수정
         elif action == 'edit_image':
             image_id = request.form.get('image_id', type=int)
             title    = (request.form.get('title') or '').strip()
@@ -393,10 +389,8 @@ def vendor_management():
             finally:
                 cur.close()
 
-            # 편집 모드 해제
             return redirect(url_for('main.vendor_management', tab='images'))
 
-        # (C) 이미지 삭제
         elif action == 'delete_image':
             image_id = request.form.get('image_id', type=int)
             try:
@@ -411,7 +405,6 @@ def vendor_management():
                 cur.close()
             return redirect(url_for('main.vendor_management', tab='images'))
 
-        # (D) 유저 수정
         elif action == 'edit_user':
             uid   = request.form.get('user_id', type=int)
             email = (request.form.get('email') or '').strip()
@@ -442,7 +435,6 @@ def vendor_management():
 
             return redirect(url_for('main.vendor_management', tab='users'))
 
-        # (E) 유저 삭제(선택)
         elif action == 'delete_vendor':
             uid = request.form.get('delete_vendor_id', type=int)
             try:
@@ -816,10 +808,7 @@ def payment_info():
         """, (payment_id,order_id, total_amount, method, payment_status, datetime.now(), accountname))
 
 
-        #Delete cart from user_id
         cur.execute("DELETE FROM carts where user_id=%s",(user_id,))
-        
-                    
 
         database.connection.commit()
         cur.close()
