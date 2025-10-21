@@ -309,19 +309,22 @@ def delete_user(user_id):
 def vendor_management():
     tab = request.args.get('tab', 'images')
     edit_id = request.args.get('edit_id', type=int)
+    edit_user_id = request.args.get('edit_user_id', type=int)
+
     form = AddItemForm()
     user_id = get_current_user_id()
 
-    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
-    cursor.execute("SELECT id, name FROM events ORDER BY name")
-    events = cursor.fetchall()
-    cursor.close()
-
+    # 이벤트 목록 채우기
+    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cur.execute("SELECT id, name FROM events ORDER BY name")
+    events = cur.fetchall()
+    cur.close()
     form.event_id.choices = [(e['id'], e['name']) for e in events]
 
     if request.method == 'POST':
         action = request.form.get('action')
 
+        # 1) 이미지 추가
         if (action == 'add_image') or (tab == 'images' and form.submit.data):
             if not form.validate_on_submit():
                 for field, errs in form.errors.items():
@@ -335,8 +338,8 @@ def vendor_management():
                 return redirect(url_for('main.vendor_management', tab='images'))
 
             try:
-                cursor = database.connection.cursor()
-                cursor.execute("""
+                cur = database.connection.cursor()
+                cur.execute("""
                     INSERT INTO images
                       (title, description, resolution, format, uploaded_at, price, event_id, vendor_id, url)
                     VALUES
@@ -348,8 +351,8 @@ def vendor_management():
                     form.format.data,
                     float(form.price.data or 0),
                     int(form.event_id.data),
-                    get_current_user_id(),
-                    f"{image_filename}",
+                    user_id,
+                    image_filename,
                 ))
                 database.connection.commit()
                 flash('Image added successfully!', 'success')
@@ -357,15 +360,63 @@ def vendor_management():
                 database.connection.rollback()
                 flash(f'Failed to add: {e}', 'danger')
             finally:
-                cursor.close()
+                cur.close()
 
             return redirect(url_for('main.vendor_management', tab='images'))
 
+        # 2) 유저 수정 (이메일/롤)
+        elif action == 'edit_user':
+            uid = request.form.get('user_id', type=int)
+            email = (request.form.get('email') or '').strip()
+            role  = request.form.get('role')
+
+            if role not in ('admin','vendor','customer'):
+                flash('Invalid role.', 'danger')
+                return redirect(url_for('main.vendor_management', tab='users'))
+
+            if not email:
+                flash('Email is required.', 'danger')
+                return redirect(url_for('main.vendor_management', tab='users', edit_user_id=uid))
+
+            try:
+                cur = database.connection.cursor()
+                cur.execute("""
+                    UPDATE users
+                    SET email=%s, role=%s
+                    WHERE id=%s
+                """, (email, role, uid))
+                database.connection.commit()
+                flash('User updated.', 'success')
+            except MySQLdb.IntegrityError as e:
+                # 이메일 UNIQUE 충돌 등
+                database.connection.rollback()
+                flash(f'Update failed: {e}', 'danger')
+            finally:
+                cur.close()
+
+            return redirect(url_for('main.vendor_management', tab='users'))
+
+        # 3) (선택) 유저 삭제
+        elif action == 'delete_vendor':
+            uid = request.form.get('delete_vendor_id', type=int)
+            try:
+                cur = database.connection.cursor()
+                cur.execute("DELETE FROM users WHERE id=%s", (uid,))
+                database.connection.commit()
+                flash('User deleted.', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Delete failed: {e}', 'danger')
+            finally:
+                cur.close()
+
+            return redirect(url_for('main.vendor_management', tab='users'))
+
     images, users, orders = [], [], []
-    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
+    cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
 
     if tab == 'images':
-        cursor.execute("""
+        cur.execute("""
             SELECT i.id, i.title, i.price, i.url, i.uploaded_at,
                    u.username AS vendor_name,
                    e.name AS event_name
@@ -374,10 +425,10 @@ def vendor_management():
             LEFT JOIN events e ON e.id = i.event_id
             ORDER BY i.uploaded_at DESC, i.id DESC
         """)
-        images = cursor.fetchall()
+        images = cur.fetchall()
 
     elif tab == 'users':
-        cursor.execute("""
+        cur.execute("""
             SELECT u.id, u.username, u.email, u.role, u.created_at,
                    COUNT(i.id) AS image_count
             FROM users u
@@ -385,29 +436,24 @@ def vendor_management():
             GROUP BY u.id, u.username, u.email, u.role, u.created_at
             ORDER BY u.created_at DESC
         """)
-        users = cursor.fetchall()
+        users = cur.fetchall()
 
     elif tab == 'orders':
-        cursor.execute("""
+        cur.execute("""
             SELECT o.id, o.created_at, o.status, o.total_amount,
                    u.username AS customer
             FROM orders o
             JOIN users u ON u.id = o.user_id
             ORDER BY o.created_at DESC, o.id DESC
         """)
-        orders = cursor.fetchall()
+        orders = cur.fetchall()
 
-    cursor.close()
+    cur.close()
 
     return render_template(
         'vendor_management.html',
-        tab=tab,
-        images=images,
-        users=users,
-        orders=orders,
-        events=events,
-        form=form,
-        edit_id=edit_id,
+        tab=tab, images=images, users=users, orders=orders,
+        events=events, form=form, edit_id=edit_id, edit_user_id=edit_user_id
     )
 
 @bp.route("/checkout/", methods=['GET', 'POST'])
@@ -473,7 +519,7 @@ def get_cart():
             }
 
         cart_details.append(cart_item_clean)
-        total_items += 1  # TBC
+        total_items += 1
         total += item['price']
 
     form.username.data = user_info['username']
