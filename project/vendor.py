@@ -3,8 +3,6 @@ import uuid
 import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session, abort
 from werkzeug.utils import secure_filename
-
-from project.db import get_current_user_role
 from . import database
 from .forms import VendorUploadFormDB, VendorEditFormDB
 import re
@@ -12,13 +10,12 @@ from MySQLdb import IntegrityError
 
 bp = Blueprint('vendor', __name__, url_prefix='/vendor')
 ALLOWED = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
-UUID_RE = re.compile(r"^[0-9a-f]{32}\.[a-z0-9]+$")
+UUID_RE = re.compile(r"^[0-9a-f]{32}\.[a-z0-9]+$") # UUID = unique random ID → no filename conflict, no guessable URLs.
 UPLOAD_SUBDIR = "uploads"
 
 
 def _is_user_upload(url: str) -> bool:
     return bool(url) and url.lstrip("/").startswith(f"{UPLOAD_SUBDIR}/")
-
 
 def _abs_static_path(relpath: str) -> str:
     safe = (relpath or "").lstrip("/")
