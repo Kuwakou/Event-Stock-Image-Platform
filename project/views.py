@@ -323,95 +323,20 @@ def vendor_management():
     cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cur.execute("SELECT id, name FROM events ORDER BY name")
     events = cur.fetchall()
+    cur.execute("SELECT id, name FROM categories ORDER BY name")
+    category_list = cur.fetchall()
+    cur.execute("SELECT id, type FROM licenses ORDER BY type")
+    licenses = cur.fetchall()
     cur.close()
-    form.event_id.choices = [(e['id'], e['name']) for e in events]
+
+    form.event_id.choices     = [(e['id'], e['name']) for e in events]
+    form.category_ids.choices = [(c['id'], c['name']) for c in category_list]
+    form.license_id.choices   = [(l['id'], l['type']) for l in licenses]
 
     if request.method == 'POST':
         action = request.form.get('action')
 
-        if (action == 'add_image') or (tab == 'images' and form.submit.data):
-            if not form.validate_on_submit():
-                for field, errs in form.errors.items():
-                    for err in errs:
-                        flash(f"{field}: {err}", 'danger')
-                return redirect(url_for('main.vendor_management', tab='images'))
-
-            image_filename = save_image(form.image.data)
-            if not image_filename:
-                flash("Image file is required.", "danger")
-                return redirect(url_for('main.vendor_management', tab='images'))
-
-            try:
-                cur = database.connection.cursor()
-                cur.execute("""
-                    INSERT INTO images
-                        (title, description, resolution, format, uploaded_at, price, event_id, vendor_id, url)
-                    VALUES
-                        (%s, %s, %s, %s, NOW(), %s, %s, %s, %s)
-                """, (
-                    (form.title.data or '').strip(),
-                    form.description.data or '',
-                    form.resolution.data,
-                    form.format.data,
-                    float(form.price.data or 0),
-                    int(form.event_id.data),
-                    user_id,
-                    image_filename,
-                ))
-                database.connection.commit()
-                flash('Image added successfully!', 'success')
-            except Exception as e:
-                database.connection.rollback()
-                flash(f'Failed to add: {e}', 'danger')
-            finally:
-                cur.close()
-
-            return redirect(url_for('main.vendor_management', tab='images'))
-
-        elif action == 'edit_image':
-            image_id = request.form.get('image_id', type=int)
-            title = (request.form.get('title') or '').strip()
-            event_id = request.form.get('event_id', type=int)
-            price_raw = request.form.get('price')
-
-            try:
-                price = float(price_raw) if price_raw not in (
-                    None, '') else 0.0
-            except ValueError:
-                price = 0.0
-
-            try:
-                cur = database.connection.cursor()
-                cur.execute("""
-                    UPDATE images
-                       SET title=%s, event_id=%s, price=%s
-                     WHERE id=%s
-                """, (title, event_id, price, image_id))
-                database.connection.commit()
-                flash('Image updated.', 'success')
-            except Exception as e:
-                database.connection.rollback()
-                flash(f'Failed to update: {e}', 'danger')
-            finally:
-                cur.close()
-
-            return redirect(url_for('main.vendor_management', tab='images'))
-
-        elif action == 'delete_image':
-            image_id = request.form.get('image_id', type=int)
-            try:
-                cur = database.connection.cursor()
-                cur.execute("DELETE FROM images WHERE id=%s", (image_id,))
-                database.connection.commit()
-                flash('Image deleted.', 'success')
-            except Exception as e:
-                database.connection.rollback()
-                flash(f'Failed to delete: {e}', 'danger')
-            finally:
-                cur.close()
-            return redirect(url_for('main.vendor_management', tab='images'))
-
-        elif action == 'edit_user':
+        if action == 'edit_user':
             uid = request.form.get('user_id', type=int)
             email = (request.form.get('email') or '').strip()
             role = request.form.get('role')
@@ -427,13 +352,11 @@ def vendor_management():
             try:
                 cur = database.connection.cursor()
                 cur.execute("""
-                    UPDATE users
-                       SET email=%s, role=%s
-                     WHERE id=%s
+                    UPDATE users SET email=%s, role=%s WHERE id=%s
                 """, (email, role, uid))
                 database.connection.commit()
                 flash('User updated.', 'success')
-            except MySQLdb.IntegrityError as e:
+            except Exception as e:
                 database.connection.rollback()
                 flash(f'Update failed: {e}', 'danger')
             finally:
@@ -467,8 +390,7 @@ def vendor_management():
 
             try:
                 cur = database.connection.cursor()
-                cur.execute(
-                    "UPDATE orders SET status=%s WHERE id=%s", (status, order_id))
+                cur.execute("UPDATE orders SET status=%s WHERE id=%s", (status, order_id))
                 database.connection.commit()
                 flash('Order status updated.', 'success')
             except Exception as e:
@@ -479,20 +401,178 @@ def vendor_management():
 
             return redirect(url_for('main.vendor_management', tab='orders'))
 
+        elif action == 'add_event':
+            name = (request.form.get('name') or '').strip()
+            if not name:
+                flash('Event name is required.', 'danger')
+            else:
+                try:
+                    cur = database.connection.cursor()
+                    cur.execute("INSERT INTO events (name) VALUES (%s)", (name,))
+                    database.connection.commit()
+                    flash('Event added.', 'success')
+                except Exception as e:
+                    database.connection.rollback()
+                    flash(f'Failed to add: {e}', 'danger')
+                finally:
+                    cur.close()
+            return redirect(url_for('main.vendor_management', tab='events'))
+
+        elif action == 'delete_event':
+            _id = request.form.get('id', type=int)
+            try:
+                cur = database.connection.cursor()
+                cur.execute("DELETE FROM events WHERE id=%s", (_id,))
+                database.connection.commit()
+                flash('Event deleted.', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to delete: {e}', 'danger')
+            finally:
+                cur.close()
+            return redirect(url_for('main.vendor_management', tab='events'))
+
+        elif action == 'add_category':
+            name = (request.form.get('name') or '').strip()
+            if not name:
+                flash('Category name is required.', 'danger')
+            else:
+                try:
+                    cur = database.connection.cursor()
+                    cur.execute("INSERT INTO categories (name) VALUES (%s)", (name,))
+                    database.connection.commit()
+                    flash('Category added.', 'success')
+                except Exception as e:
+                    database.connection.rollback()
+                    flash(f'Failed to add: {e}', 'danger')
+                finally:
+                    cur.close()
+            return redirect(url_for('main.vendor_management', tab='categories'))
+
+        elif action == 'delete_category':
+            _id = request.form.get('id', type=int)
+            try:
+                cur = database.connection.cursor()
+                cur.execute("DELETE FROM categories WHERE id=%s", (_id,))
+                database.connection.commit()
+                flash('Category deleted.', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to delete: {e}', 'danger')
+            finally:
+                cur.close()
+            return redirect(url_for('main.vendor_management', tab='categories'))
+
+        elif action == 'add_license':
+            _type = (request.form.get('type') or '').strip()
+            if not _type:
+                flash('License type is required.', 'danger')
+            else:
+                try:
+                    cur = database.connection.cursor()
+                    cur.execute("INSERT INTO licenses (type) VALUES (%s)", (_type,))
+                    database.connection.commit()
+                    flash('License added.', 'success')
+                except Exception as e:
+                    database.connection.rollback()
+                    flash(f'Failed to add: {e}', 'danger')
+                finally:
+                    cur.close()
+            return redirect(url_for('main.vendor_management', tab='licenses'))
+
+        elif action == 'delete_license':
+            _id = request.form.get('id', type=int)
+            try:
+                cur = database.connection.cursor()
+                cur.execute("DELETE FROM licenses WHERE id=%s", (_id,))
+                database.connection.commit()
+                flash('License deleted.', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to delete: {e}', 'danger')
+            finally:
+                cur.close()
+            return redirect(url_for('main.vendor_management', tab='licenses'))
+
+        elif action == 'add_image':
+            selected_categories = [int(x) for x in request.form.getlist('category_ids')]
+            if not selected_categories:
+                flash("Please select at least one category.", "danger")
+                return redirect(url_for('main.vendor_management', tab='images'))
+
+            if not form.validate_on_submit():
+                for field, errs in form.errors.items():
+                    for err in errs:
+                        flash(f"{field}: {err}", 'danger')
+                return redirect(url_for('main.vendor_management', tab='images'))
+
+            image_filename = save_image(form.image.data)
+            if not image_filename:
+                flash("Image file is required.", "danger")
+                return redirect(url_for('main.vendor_management', tab='images'))
+
+            try:
+                cur = database.connection.cursor()
+                cur.execute("""
+                    INSERT INTO images
+                        (title, description, resolution, format, uploaded_at, price, event_id, vendor_id, url)
+                    VALUES (%s, %s, %s, %s, NOW(), %s, %s, %s, %s)
+                """, (
+                    (form.title.data or '').strip(),
+                    form.description.data or '',
+                    form.resolution.data,
+                    form.format.data,
+                    float(form.price.data or 0),
+                    int(form.event_id.data),
+                    user_id,
+                    image_filename,
+                ))
+                image_id = cur.lastrowid
+                if selected_categories:
+                    cur.executemany(
+                        "INSERT INTO image_category (image_id, category_id) VALUES (%s, %s)",
+                        [(image_id, cid) for cid in selected_categories]
+                    )
+                if form.license_id.data:
+                    cur.execute(
+                        "INSERT INTO image_license (image_id, license_id) VALUES (%s, %s)",
+                        (image_id, int(form.license_id.data))
+                    )
+
+                database.connection.commit()
+                flash('Image added successfully!', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to add: {e}', 'danger')
+            finally:
+                cur.close()
+
+            return redirect(url_for('main.vendor_management', tab='images'))
+
     images, users, orders = [], [], []
     cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
 
     if tab == 'images':
         cur.execute("""
-            SELECT i.id, i.title, i.price, i.url, i.uploaded_at,
-                   u.username AS vendor_name,
-                   e.name AS event_name
+            SELECT
+                i.id, i.title, i.price, i.url, i.resolution, i.format, i.uploaded_at,
+                u.username AS vendor_name, e.name AS event_name,
+                GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS category_names_csv,
+                GROUP_CONCAT(DISTINCT l.type ORDER BY l.type SEPARATOR '||') AS license_types_csv
             FROM images i
-            LEFT JOIN users  u ON u.id = i.vendor_id
-            LEFT JOIN events e ON e.id = i.event_id
+            LEFT JOIN users          u  ON u.id  = i.vendor_id
+            LEFT JOIN events         e  ON e.id  = i.event_id
+            LEFT JOIN image_category ic ON ic.image_id = i.id
+            LEFT JOIN categories     c  ON c.id  = ic.category_id
+            LEFT JOIN image_license  il ON il.image_id = i.id
+            LEFT JOIN licenses       l  ON l.id  = il.license_id
+            GROUP BY i.id, i.title, i.price, i.url, i.resolution, i.format, i.uploaded_at, u.username, e.name
             ORDER BY i.uploaded_at DESC, i.id DESC
         """)
         images = cur.fetchall()
+        for row in images:
+            row['category_names'] = (row.get('category_names_csv') or '').split('||') if row.get('category_names_csv') else []
+            row['license_types']  = (row.get('license_types_csv') or '').split('||') if row.get('license_types_csv') else []
 
     elif tab == 'users':
         cur.execute("""
@@ -524,11 +604,13 @@ def vendor_management():
         users=users,
         orders=orders,
         events=events,
+        category_list=category_list,
+        licenses=licenses,
         form=form,
         edit_id=edit_id,
         edit_user_id=edit_user_id,
+        current_user_role='admin',
     )
-
 
 @bp.route("/checkout/", methods=['GET', 'POST'])
 def get_cart():
@@ -815,7 +897,6 @@ def payment_info():
             INSERT INTO payments (id,order_id, amount, method, status, paid_at, account_name) VALUES (%s,%s,%s,%s,%s,%s,%s)
         """, (payment_id, order_id, total_amount, method, payment_status, datetime.now(), accountname))
 
-        # Delete cart from user_id
         cur.execute("DELETE FROM carts where user_id=%s", (user_id,))
 
         database.connection.commit()
@@ -849,7 +930,6 @@ def add_to_cart(image_id):
         database.connection.commit()
         cart_id = cursor.lastrowid
 
-    # Check for existing (cart_id, image_id) combination, if exists, do not add again
     cursor.execute("""
         SELECT 1 FROM cart_items WHERE cart_id = %s AND image_id = %s
     """, (cart_id, image_id))
