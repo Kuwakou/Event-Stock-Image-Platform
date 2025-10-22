@@ -32,7 +32,7 @@ def create_app():
         MYSQL_DB="ifn582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
-        UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
+        UPLOAD_FOLDER=os.path.join(STATIC_DIR, "img"),
     )
 
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)

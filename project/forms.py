@@ -47,7 +47,6 @@ resolutions = [
     ('2048x2048', '2048x2048'),
 ]
 
-
 class LoginForm(FlaskForm):
     """Form for user login."""
     username = StringField("Username", validators=[InputRequired()])
@@ -72,17 +71,17 @@ class VendorUploadFormDB(FlaskForm):
         'Title',
         filters=[_stripper],
         validators=[DataRequired(
-            message="Title is required."), Length(max=200)]
+            message="Title is required."), Length(max=255)]
     )
     description = TextAreaField('Description', filters=[
                                 _stripper], validators=[Optional()])
-    event_id = SelectField('Event', coerce=int, validators=[DataRequired()])
+    event_id = SelectField('Event', coerce=int, validators=[InputRequired(), NumberRange(min=1)])
     resolution = SelectField(
-        'Resolution', choices=resolutions, validators=[DataRequired()])
+        'Resolution', choices=resolutions, validators=[InputRequired()])
     format = SelectField('Format', choices=[
-        ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[DataRequired()])
-    price = DecimalField('Price', places=2, validators=[
-                         Optional(), NumberRange(min=0)])
+        ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[InputRequired()])
+    price = DecimalField('Price', places=2, default=Decimal('0.00'), validators=[
+                         InputRequired(), NumberRange(min=0)])
     image = FileField(
         'Image',
         validators=[
@@ -96,13 +95,13 @@ class VendorUploadFormDB(FlaskForm):
 
 class VendorEditFormDB(FlaskForm):
     title = StringField('Title', filters=[_stripper], validators=[
-                        DataRequired(), Length(max=200)])
+                        InputRequired(), Length(max=255)])
     description = TextAreaField('Description', validators=[Optional()])
-    event_id = SelectField('Event', coerce=int, validators=[DataRequired()])
+    event_id = SelectField('Event', coerce=int, validators=[Optional()])
     resolution = SelectField(
-        'Resolution', choices=resolutions, validators=[DataRequired()])
+        'Resolution', choices=resolutions, validators=[Optional()])
     format = SelectField('Format', choices=[
-        ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[DataRequired()])
+        ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[Optional()])
     price = DecimalField('Price', places=2, validators=[
                          Optional(), NumberRange(min=0)])
     image = FileField('Image', validators=[

@@ -64,6 +64,10 @@
   opacity: 0.85;
 }
 
+.dz-border {
+  border: 1px solid var(--bs-border-color, #dee2e6);
+}
+
 .hover-zoom {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
