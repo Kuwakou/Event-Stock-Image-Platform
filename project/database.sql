@@ -61,7 +61,7 @@ CREATE INDEX idx_images_vendor_id ON images(vendor_id);
 
 -- CATEGORIES
 CREATE TABLE categories (
-  id INT PRIMARY KEY,
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) UNIQUE NOT NULL
 );
 
@@ -79,7 +79,7 @@ CREATE INDEX idx_image_category_category_id ON image_category(category_id);
 
 -- LICENSES 
 CREATE TABLE licenses (
-  id INT PRIMARY KEY,
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   type VARCHAR(50) NOT NULL,
   terms TEXT
 );
