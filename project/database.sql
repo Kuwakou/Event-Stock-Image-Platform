@@ -49,7 +49,9 @@ CREATE TABLE images (
   url VARCHAR(255),
   views INT,
   downloads INT,
+  -- protect specific data even if user is deleted images from cart or orders
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE RESTRICT,
+  -- when vender is deleted, set to vendor id NULL
   FOREIGN KEY (vendor_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
@@ -66,9 +68,12 @@ CREATE TABLE image_category (
   category_id INT,
   added_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (image_id, category_id),
+  -- When a parent table record is deleted, the child table records that refer to that record are also automatically deleted
   FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE CASCADE,
   FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
 );
+
+-- improve the performance of queries filtering by image_id or category_id
 CREATE INDEX idx_image_category_image_id ON image_category(image_id);
 CREATE INDEX idx_image_category_category_id ON image_category(category_id);
 
@@ -130,7 +135,10 @@ CREATE TABLE order_items (
     FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE RESTRICT,
   CONSTRAINT fk_order_items_license
     FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE RESTRICT,
+  -- restriction that prevents the same image and license from being duplicated within the same order.
   UNIQUE KEY uq_order_item_unique (order_id, image_id, license_id),
+
+  -- the same reason as above, improve query performance
   INDEX idx_order_items_order_id (order_id),
   INDEX idx_order_items_image_id (image_id),
   INDEX idx_order_items_license_id (license_id)
@@ -146,6 +154,7 @@ CREATE TABLE payments (
   account_name VARCHAR(100),
   FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
 );
+-- the same reason as above, improve query performance
 CREATE INDEX idx_payments_order_id ON payments(order_id);
 
 INSERT INTO users (id, username, firstname, surname, email, password_hash, role) VALUES
