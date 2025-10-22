@@ -139,6 +139,18 @@
           <a class="nav-link {{ 'active' if tab=='orders' else '' }}"
             href="{{ url_for('main.vendor_management', tab='orders') }}">Orders</a>
         </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if tab=='events' else '' }}"
+            href="{{ url_for('main.vendor_management', tab='events') }}">Events</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if tab=='categories' else '' }}"
+            href="{{ url_for('main.vendor_management', tab='categories') }}">Categories</a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if tab=='licenses' else '' }}"
+            href="{{ url_for('main.vendor_management', tab='licenses') }}">Licenses</a>
+        </li>
       </ul>
 
       {% if tab == 'images' %}
@@ -148,90 +160,77 @@
             <th>Title</th>
             <th>ID</th>
             <th>Vendor</th>
-            <th>Event</th>
             <th>Price</th>
+            <th>Format</th>
+            <th>Resolution</th>
+            <th>Event</th>
+            <th>Category</th>
+            <th>License</th>
             <th>Uploaded</th>
             <th class="text-end">Action</th>
           </tr>
         </thead>
-        <tbody>
-          {% for r in images %}
+       <tbody>
+          {% for img in images %}
           <tr>
             <td>
-              {% if edit_id and (r.id|string) == (edit_id|string) %}
-              <input class="form-control form-control-sm" name="title" form="img-form-{{ r.id }}" value="{{ r.title }}">
-              {% else %}
               <div class="d-flex align-items-center gap-1">
                 <div class="flex-shrink-0" style="width:40px;height:30px">
-                  <img src="{{ url_for('static', filename=r.url) }}" class="w-100 h-100 object-fit-contain d-block"
-                    alt="{{ r.title }}">
+                  <img src="{{ url_for('static', filename=img.url) }}"
+                      class="w-100 h-100 object-fit-contain d-block"
+                      alt="{{ img.title }}">
                 </div>
-                <p class="fw-semibold mb-0 ms-1 text-truncate">{{ r.title }}</p>
+                <p class="fw-semibold mb-0 ms-1 text-truncate">{{ img.title }}</p>
               </div>
-              {% endif %}
             </td>
 
-            <td>{{ r.id }}</td>
-            <td>{{ r.vendor_name or '-' }}</td>
+            <td>{{ img.id }}</td>
+            <td>{{ img.vendor_name or '-' }}</td>
 
-            <td>
-              {% if edit_id and (r.id|string) == (edit_id|string) %}
-              <select class="form-select form-select-sm" name="event_id" form="img-form-{{ r.id }}">
-                {% for e in events %}
-                <option value="{{ e.id }}" {{ 'selected' if e.name==r.event_name else '' }}>
-                  {{ e.name }}
-                </option>
+            <td>{{ '%.2f'|format(img.price or 0) }}</td>
+            <td class="text-uppercase text-center"><span class="badge text-bg-light">{{ img.format }}</span></td>
+            <td><span class="badge text-bg-light">{{ img.resolution }}</span></td>
+
+            <td class="text-center">
+              <span class="badge badge-event">{{ img.event_name or '-' }}</span>
+            </td>
+
+            <td class="text-center">
+              {% if img.category_names %}
+                {% for category in img.category_names %}
+                  <span class="badge badge-category">#{{ category }}</span>
                 {% endfor %}
-              </select>
-              {% else %}
-              {{ r.event_name or '-' }}
-              {% endif %}
+              {% else %}—{% endif %}
             </td>
 
-            <td>
-              {% if edit_id and (r.id|string) == (edit_id|string) %}
-              <input class="form-control form-control-sm" type="number" step="0.01" name="price"
-                form="img-form-{{ r.id }}" value="{{ r.price }}">
-              {% else %}
-              {{ '%.2f'|format(r.price or 0) }}
-              {% endif %}
+            <td class="text-center">
+              {% if img.license_types %}
+                <span class="badge text-bg-dark">{{ img.license_types|join(', ') }}</span>
+              {% else %}—{% endif %}
             </td>
 
-            <td>{{ r.uploaded_at }}</td>
+            <td>{{ img.uploaded_at }}</td>
 
             <td class="text-end">
-              {% if edit_id and (r.id|string) == (edit_id|string) %}
-              <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
-                <form id="img-form-{{ r.id }}" method="post" class="d-inline-flex align-items-center">
-                  {{ form.csrf_token }}
-                  <input type="hidden" name="action" value="edit_image">
-                  <input type="hidden" name="image_id" value="{{ r.id }}">
-                  <button class="btn btn-dark btn-sm">Save</button>
-                </form>
-                <a class="btn btn-outline-secondary btn-sm"
-                  href="{{ url_for('main.vendor_management', tab='images') }}">Cancel</a>
-              </div>
-              {% else %}
               <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
                 <a class="btn btn-outline-secondary btn-sm"
-                  href="{{ url_for('main.vendor_management', tab='images', edit_id=r.id) }}">
+                  href="{{ url_for('vendor.edit', image_id=img.id) }}">
                   Edit
                 </a>
 
                 <form method="post" class="d-inline-flex align-items-center"
-                  onsubmit="return confirm('Delete image {{ r.title }}?');">
+                      onsubmit="return confirm('Delete image {{ img.title }}?');">
                   {{ form.csrf_token }}
                   <input type="hidden" name="action" value="delete_image">
-                  <input type="hidden" name="image_id" value="{{ r.id }}">
+                  <input type="hidden" name="image_id" value="{{ img.id }}">
                   <button class="btn btn-outline-danger btn-sm">Delete</button>
                 </form>
               </div>
-              {% endif %}
             </td>
           </tr>
           {% else %}
           <tr>
-            <td colspan="7" class="text-center text-muted py-4">No images</td>
+            <td colspan="11" class="text-center text-muted py-4">No images</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -350,7 +349,119 @@
           {% endfor %}
         </tbody>
       </table>
+      {% elif tab == 'events' %}
+      <div class="row g-3 mt-3">
+        <div class="col-md-5">
+          <form method="post" class="card card-body">
+            {{ form.csrf_token }}
+            <input type="hidden" name="action" value="add_event">
+            <label class="form-label">Add Event</label>
+            <div class="input-group">
+              <input type="text" class="form-control" name="name" placeholder="Event name" required>
+              <button class="btn btn-dark">Add</button>
+            </div>
+          </form>
+        </div>
+        <div class="col-md-7">
+          <table class="table table-sm align-middle">
+            <thead><tr><th>ID</th><th>Name</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              {% for e in events %}
+              <tr>
+                <td>{{ e.id }}</td>
+                <td>{{ e.name }}</td>
+                <td class="text-end">
+                  <form method="post" class="d-inline" onsubmit="return confirm('Delete event {{ e.name }}?')">
+                    {{ form.csrf_token }}
+                    <input type="hidden" name="action" value="delete_event">
+                    <input type="hidden" name="id" value="{{ e.id }}">
+                    <button class="btn btn-outline-danger btn-sm">Delete</button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="3" class="text-center text-muted">No events</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% elif tab == 'categories' %}
+      <div class="row g-3 mt-3">
+        <div class="col-md-5">
+          <form method="post" class="card card-body">
+            {{ form.csrf_token }}
+            <input type="hidden" name="action" value="add_category">
+            <label class="form-label">Add Category</label>
+            <div class="input-group">
+              <input type="text" class="form-control" name="name" placeholder="Category name" required>
+              <button class="btn btn-dark">Add</button>
+            </div>
+          </form>
+        </div>
+        <div class="col-md-7">
+          <table class="table table-sm align-middle">
+            <thead><tr><th>ID</th><th>Name</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              {% for c in category_list %}
+              <tr>
+                <td>{{ c.id }}</td>
+                <td>{{ c.name }}</td>
+                <td class="text-end">
+                  <form method="post" class="d-inline" onsubmit="return confirm('Delete category {{ c.name }}?')">
+                    {{ form.csrf_token }}
+                    <input type="hidden" name="action" value="delete_category">
+                    <input type="hidden" name="id" value="{{ c.id }}">
+                    <button class="btn btn-outline-danger btn-sm">Delete</button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="3" class="text-center text-muted">No categories</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% elif tab == 'licenses' %}
+      <div class="row g-3 mt-3">
+        <div class="col-md-5">
+          <form method="post" class="card card-body">
+            {{ form.csrf_token }}
+            <input type="hidden" name="action" value="add_license">
+            <label class="form-label">Add License</label>
+            <div class="input-group">
+              <input type="text" class="form-control" name="type" placeholder="License type" required>
+              <button class="btn btn-dark">Add</button>
+            </div>
+          </form>
+        </div>
+        <div class="col-md-7">
+          <table class="table table-sm align-middle">
+            <thead><tr><th>ID</th><th>Type</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+              {% for l in licenses %}
+              <tr>
+                <td>{{ l.id }}</td>
+                <td>{{ l.type }}</td>
+                <td class="text-end">
+                  <form method="post" class="d-inline" onsubmit="return confirm('Delete license {{ l.type }}?')">
+                    {{ form.csrf_token }}
+                    <input type="hidden" name="action" value="delete_license">
+                    <input type="hidden" name="id" value="{{ l.id }}">
+                    <button class="btn btn-outline-danger btn-sm">Delete</button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="3" class="text-center text-muted">No licenses</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
       {% endif %}
+
       {% else %}
       <h3 class="mt-2">My Images</h3>
 
