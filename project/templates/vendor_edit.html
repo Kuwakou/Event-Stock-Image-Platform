@@ -30,6 +30,32 @@ content %}
               <label class="form-label fw-semibold">Event</label>
               {{ form.event_id(class="form-select") }}
             </div>
+            <label class="form-label fw-semibold">Categories</label>
+            <div class="row row-cols-2 row-cols-md-3 g-2">
+              {% for c in category_list %}
+                <div class="col">
+                  <div class="form-check">
+                    <input class="form-check-input"
+                          type="checkbox"
+                          name="category_ids"
+                          id="cat-{{ c.id }}"
+                          value="{{ c.id }}"
+                          {% if selected_category_ids and c.id in selected_category_ids %}checked{% endif %}>
+                    <label class="form-check-label" for="cat-{{ c.id }}">{{ c.name }}</label>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+
+            <label class="form-label fw-semibold mt-3">License</label>
+            <select name="license_id" class="form-select">
+              <option value="">—</option>
+              {% for l in licenses %}
+                <option value="{{ l.id }}" {{ 'selected' if current_license_id and l.id==current_license_id else '' }}>
+                  {{ l.type }}
+                </option>
+              {% endfor %}
+            </select>
             <div class="col-md-6">
               <label class="form-label fw-semibold">Resolution</label>
               {{ form.resolution(class="form-select") }}

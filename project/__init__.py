@@ -28,18 +28,18 @@ def create_app():
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="Koutaro0912",
-        MYSQL_DB="IFN582",
+        MYSQL_PASSWORD="adminpassword",
+        MYSQL_DB="ifn582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
-        UPLOAD_FOLDER=os.path.join(STATIC_DIR, "uploads"),
+        UPLOAD_FOLDER=os.path.join(STATIC_DIR, "img"),
     )
 
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
     database.init_app(app)
     csrf.init_app(app)
     bootstrap.init_app(app)
-    
+
     @app.context_processor
     def inject_categories():
         return dict(categories=_fetch_categories())
@@ -47,14 +47,13 @@ def create_app():
     @app.context_processor
     def inject_user_role():
         return dict(current_user_role=get_current_user_role())
-    
+
     @app.errorhandler(404)
     def handle_404(e):
         return render_template("error.html", code=404, message=e.description or "Page not found"), 404
 
     @app.errorhandler(500)
     def handle_500(e):
-        # e.original_exception it can be exist or not
         return render_template("error.html", code=500, message="Internal server error"), 500
 
     from .views import bp as main_bp
