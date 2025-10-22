@@ -10,9 +10,7 @@
 
     <form method="POST" enctype="multipart/form-data" class="row g-3 align-items-stretch" novalidate>
       {{ form.csrf_token }}
-      {% if current_user_role == 'admin' %}
       <input type="hidden" name="action" value="add_image">
-      {% endif %}
 
       <div class="col-12 col-xl-5 d-flex">
         <div class="rounded-4 border border-secondary-subtle flex-fill dz-wrap">
@@ -65,6 +63,37 @@
               <div class="col-md-6">
                 <label class="form-label fw-semibold">Event</label>
                 {{ form.event_id(class="form-select") }}
+              </div>
+              
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Categories</label>
+
+                <div class="row row-cols-2 row-cols-md-3 g-2">
+                  {% for c in category_list %}
+                    <div class="col">
+                      <div class="form-check">
+                        <input
+                          class="form-check-input"
+                          type="checkbox"
+                          name="category_ids"
+                          id="cat-{{ c.id }}"
+                          value="{{ c.id }}"
+                          {% if form.category_ids.data and c.id in form.category_ids.data %}checked{% endif %}
+                        >
+                        <label class="form-check-label" for="cat-{{ c.id }}">{{ c.name }}</label>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+
+                {% for error in form.category_ids.errors %}
+                  <div class="text-danger small">{{ error }}</div>
+                {% endfor %}
+              </div>
+              
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">License</label>
+                {{ form.license_id(class="form-select") }}
               </div>
 
               <div class="col-md-6">
@@ -322,7 +351,6 @@
         </tbody>
       </table>
       {% endif %}
-
       {% else %}
       <h3 class="mt-2">My Images</h3>
 
@@ -332,6 +360,9 @@
             <th>Item</th>
             <th>Resolution</th>
             <th class="text-center">Format</th>
+            <th class="text-center">Event</th>
+            <th class="text-center">Category</th>
+            <th class="text-center">License</th>
             <th class="text-center">Price</th>
             <th class="text-center">Uploaded date</th>
             <th></th>
@@ -344,32 +375,52 @@
             <td>
               <div class="d-flex align-items-center gap-1">
                 <div class="flex-shrink-0" style="width:40px;height:30px">
-                  <img src="{{ url_for('static', filename=img.url) }}" class="w-100 h-100 object-fit-contain d-block"
-                    alt="{{ img.title }}">
+                  <img src="{{ url_for('static', filename=img.url) }}" class="w-100 h-100 object-fit-contain d-block" alt="{{ img.title }}">
                 </div>
                 <p class="fw-semibold mb-0 ms-1 text-truncate">{{ img.title }}</p>
               </div>
             </td>
-            <td>{{ img.resolution }}</td>
-            <td class="text-uppercase text-center">{{ img.format }}</td>
+
+            <td><span class="badge text-bg-light">{{ img.resolution }}</span></td>
+            <td class="text-uppercase text-center"><span class="badge text-bg-light">{{ img.format }}</span></td>
+
+            <td class="text-center">
+              <span class="badge badge-event">{{ img.event_name or '-' }}</span>
+            </td>
+
+            <td class="text-center">
+              {% if img.category_names %}
+                {% for category in img.category_names %}
+                  <span class="badge badge-category">#{{ category }}</span>
+                {% endfor %}
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td class="text-center">
+              {% if img.license_types %}
+                <span class="badge text-bg-dark">{{ img.license_types|join(', ') }}</span>
+              {% else %}—{% endif %}
+            </td>
+
             <td class="text-center">${{ '%.2f'|format(img.price or 0) }}</td>
             <td class="text-center small text-muted">{{ img.uploaded_at }}</td>
+
             <td>
               <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('vendor.edit', image_id=img.id) }}">
                 Edit
               </a>
             </td>
             <td>
-              <form method="POST" action="{{ url_for('vendor.delete', image_id=img.id) }}"
-                onsubmit="return confirm('Delete this item?');" class="d-inline">
+              <form method="POST" action="{{ url_for('vendor.delete', image_id=img.id) }}" onsubmit="return confirm('Delete this item?');" class="d-inline">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                <button class="btn btn-outline-danger btn-sm" type="submit" title="Delete">Delete</button>
+                <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>
               </form>
             </td>
           </tr>
           {% else %}
           <tr>
-            <td colspan="7" class="text-center text-muted py-5">You haven’t uploaded anything yet.</td>
+            <td colspan="10" class="text-center text-muted py-5">You haven’t uploaded anything yet.</td>
           </tr>
           {% endfor %}
         </tbody>

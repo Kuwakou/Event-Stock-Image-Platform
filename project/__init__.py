@@ -28,7 +28,7 @@ def create_app():
         SECRET_KEY="G5SECRETKEY",
         MYSQL_HOST="localhost",
         MYSQL_USER="root",
-        MYSQL_PASSWORD="ifn582pw",
+        MYSQL_PASSWORD="adminpassword",
         MYSQL_DB="ifn582",
         MYSQL_CURSORCLASS="DictCursor",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
@@ -54,7 +54,6 @@ def create_app():
 
     @app.errorhandler(500)
     def handle_500(e):
-        # e.original_exception it can be exist or not
         return render_template("error.html", code=500, message="Internal server error"), 500
 
     from .views import bp as main_bp

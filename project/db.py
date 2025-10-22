@@ -1,3 +1,4 @@
+from os import abort
 from flask import session
 from .models import UserAccount, UserInfo
 from .extensions import database
@@ -70,11 +71,11 @@ def get_current_user():
     return session.get('user')
 
 
-def get_current_user_id(default=None):
-    user = get_current_user()
-    if not user:
-        return None
-    return user['user_id']
+def get_current_user_id():
+    uid = session.get('user', {}).get('user_id')
+    if not uid:
+        abort(403)
+    return uid
 
 
 def get_current_user_role():

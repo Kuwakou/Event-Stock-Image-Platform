@@ -1,18 +1,16 @@
 from decimal import Decimal
-from wtforms import StringField, TextAreaField, SelectField, DecimalField, SubmitField
-from wtforms.validators import DataRequired, Length, Optional, NumberRange
 from flask_wtf import FlaskForm
-from wtforms.fields import SubmitField, StringField, PasswordField, SelectField, TextAreaField, DecimalField, IntegerField
-from flask_wtf.file import FileField, FileAllowed
+from wtforms import SelectMultipleField, widgets
 from wtforms.validators import DataRequired, Length, Optional, NumberRange, InputRequired, Email
 from flask_wtf.file import FileField, FileRequired, FileAllowed
-from wtforms.validators import InputRequired, DataRequired, Length, Regexp,Email, Optional, email, NumberRange
-from wtforms.fields import SubmitField, StringField, PasswordField, SelectField, TextAreaField, DecimalField, IntegerField, BooleanField
-from flask_wtf.file import FileField, FileAllowed, FileRequired
-
+from wtforms.validators import InputRequired, DataRequired, Length, Regexp,Email, Optional, NumberRange
+from wtforms.fields import SubmitField, StringField, PasswordField, SelectField, TextAreaField, DecimalField, BooleanField
 
 def _stripper(v): return v.strip() if isinstance(v, str) else v
 
+class MultiCheckboxField(SelectMultipleField):
+    widget = widgets.ListWidget(prefix_label=False)
+    option_widget = widgets.CheckboxInput()
 
 class AddItemForm(FlaskForm):
     """Form for adding an item."""
@@ -76,6 +74,12 @@ class VendorUploadFormDB(FlaskForm):
     description = TextAreaField('Description', filters=[
                                 _stripper], validators=[Optional()])
     event_id = SelectField('Event', coerce=int, validators=[InputRequired(), NumberRange(min=1)])
+    category_ids = MultiCheckboxField(
+        'Categories',
+        coerce=int,
+        validators=[Length(min=1, message='Please select at least one category.')]
+    )
+    license_id = SelectField('License', coerce=int, validators=[InputRequired()])
     resolution = SelectField(
         'Resolution', choices=resolutions, validators=[InputRequired()])
     format = SelectField('Format', choices=[
@@ -98,6 +102,12 @@ class VendorEditFormDB(FlaskForm):
                         InputRequired(), Length(max=255)])
     description = TextAreaField('Description', validators=[Optional()])
     event_id = SelectField('Event', coerce=int, validators=[Optional()])
+    category_ids = MultiCheckboxField(
+        'Categories',
+        coerce=int,
+        validators=[Length(min=1, message='Please select at least one category.')]
+    )
+    license_id = SelectField('License', coerce=int, validators=[Optional()])
     resolution = SelectField(
         'Resolution', choices=resolutions, validators=[Optional()])
     format = SelectField('Format', choices=[
