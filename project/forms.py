@@ -121,13 +121,13 @@ class VendorEditFormDB(FlaskForm):
 class CheckoutForm(FlaskForm):
     """Form for user checkout."""
     username = StringField("Name (ex: emilychung)", validators = [DataRequired(message="Please enter your full name"),
-            Length(min=3, max=50)])
+            Length(min=1, max=50)])
     email = StringField("Email (ex:emily1234@gmail.com)", validators = [DataRequired(message="Please enter your email"),
             Email(message="Invalid email format")])
 
-    accountname = StringField("Account name", validators = [DataRequired(message="Please enter your account name"),Length(min=3, max=50)])
-    cardnumber = StringField("Card number (ex: xxxxxxxxxxxxxxxx)", validators = [DataRequired(message="Invalid card number"),Length(min=16,max=16)])
-    expiry = StringField("Expiry (ex: MM/YY)", validators = [DataRequired(), Regexp(r"^(0[1-9]|1[0-2])\/(2[5-9]|3[0-9])$", message="Invalid expiry date")])
+    accountname = StringField("Account name (same as credit card)", validators = [DataRequired(message="Please enter your account name"),Length(min=2, max=50)])
+    cardnumber = StringField("Card number (ex: xxxxxxxxxxxxxxxx, 16 digits)", validators = [DataRequired(message="Invalid card number"),Length(min=16,max=16)])
+    expiry = StringField("Expiry (ex: MM/YY, YY >=25)", validators = [DataRequired(), Regexp(r"^(0[1-9]|1[0-2])\/(2[5-9]|3[0-9])$", message="Invalid expiry date")])
     cvc = StringField("CVC (ex:123)", validators = [DataRequired(), Length(min=3,max=3, message="Invalid CVC")])
     agreeterm = BooleanField("Agree terms and License" , validators = [DataRequired(message="You must agree before proceeding")])
     submit = SubmitField("Complete payment")

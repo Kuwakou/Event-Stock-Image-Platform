@@ -2,6 +2,7 @@ from os import abort
 from flask import session
 from .models import UserAccount, UserInfo
 from .extensions import database
+from datetime import datetime
 
 def check_for_user(username, password):
     cursor = database.connection.cursor()
@@ -48,6 +49,16 @@ def add_user(form):
         VALUES (%s, %s, %s, %s, %s, %s)
         """, (form.username.data, form.password.data, form.email.data,
               form.firstname.data, form.surname.data, form.role.data))
+        
+        # Fetch user_id for new user
+        user_id = cursor.lastrowid
+
+        # Auto add a new cart for a new user
+        cursor.execute("""
+            INSERT INTO carts (user_id,created_at)
+            VALUES (%s,%s)
+        """, (user_id,datetime.now()))
+
         database.connection.commit()
         cursor.close()
         return True
