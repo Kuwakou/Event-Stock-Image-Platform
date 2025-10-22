@@ -13,7 +13,7 @@ import MySQLdb.cursors
 
 bp = Blueprint('main', __name__)
 
-UPLOAD_FOLDER = 'project/static/uploads'
+UPLOAD_FOLDER = 'project/static/img'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 
 if not os.path.exists(UPLOAD_FOLDER):
@@ -55,7 +55,7 @@ def save_image(image_file):
         filename = f"{timestamp}_{filename}"
         filepath = os.path.join(UPLOAD_FOLDER, filename)
         image_file.save(filepath)
-        return f"uploads/{filename}"
+        return f"img/{filename}"
     return None
 
 

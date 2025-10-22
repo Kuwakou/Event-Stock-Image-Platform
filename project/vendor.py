@@ -11,7 +11,7 @@ from MySQLdb import IntegrityError
 bp = Blueprint('vendor', __name__, url_prefix='/vendor')
 ALLOWED = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
 UUID_RE = re.compile(r"^[0-9a-f]{32}\.[a-z0-9]+$") # UUID = unique random ID → no filename conflict, no guessable URLs.
-UPLOAD_SUBDIR = "uploads"
+UPLOAD_SUBDIR = "img"
 
 
 def _is_user_upload(url: str) -> bool:
@@ -20,7 +20,6 @@ def _is_user_upload(url: str) -> bool:
 def _abs_static_path(relpath: str) -> str:
     safe = (relpath or "").lstrip("/")
     return os.path.join(current_app.static_folder, safe)
-
 
 def _delete_file_if_unreferenced(url: str) -> bool:
     if not _is_user_upload(url):
@@ -84,7 +83,7 @@ def _save_to_uploads(fs) -> str:
     os.makedirs(folder, exist_ok=True)
     fs.save(os.path.join(folder, new_name))
 
-    return f"uploads/{new_name}"
+    return f"img/{new_name}"
 
 
 def _get_image(image_id: int, owner_id: int):
