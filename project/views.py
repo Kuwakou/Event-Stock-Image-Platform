@@ -86,24 +86,29 @@ def index():
             i.uploaded_at,
             i.vendor_id,
             u.username AS vendor_name,
-            e.name AS event_name,
-            i.views
+            e.name     AS event_name,
+            i.views,
+            GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR '||') AS category_names_csv,
+            GROUP_CONCAT(DISTINCT c.id   ORDER BY c.id   SEPARATOR ',')  AS category_ids_csv,
+            GROUP_CONCAT(DISTINCT l.type ORDER BY l.type SEPARATOR '||') AS license_types_csv,
+            GROUP_CONCAT(DISTINCT l.id   ORDER BY l.id   SEPARATOR ',')  AS license_ids_csv
         FROM images i
-        LEFT JOIN users          u  ON u.id = i.vendor_id
-        LEFT JOIN events         e  ON e.id = i.event_id
+        LEFT JOIN users          u  ON u.id  = i.vendor_id
+        LEFT JOIN events         e  ON e.id  = i.event_id
         LEFT JOIN image_category ic ON ic.image_id = i.id
-        LEFT JOIN categories     c  ON c.id = ic.category_id
+        LEFT JOIN categories     c  ON c.id  = ic.category_id
+        LEFT JOIN image_license  il ON il.image_id = i.id
+        LEFT JOIN licenses       l  ON l.id  = il.license_id
     """
 
     filters = []
     params = []
-
     if like_query:
         filters.append("""
             (
                 i.title LIKE %s OR
                 COALESCE(u.firstname, '') LIKE %s OR
-                COALESCE(u.surname, '') LIKE %s OR
+                COALESCE(u.surname,  '') LIKE %s OR
                 e.name LIKE %s OR
                 c.name LIKE %s
             )
@@ -120,7 +125,7 @@ def index():
     base_sql += """
         GROUP BY
             i.id, i.title, i.price, i.url, i.resolution, i.uploaded_at,
-            i.vendor_id, u.firstname, u.surname, e.name, i.views
+            i.vendor_id, u.username, e.name, i.views
     """
 
     if sort == 'popular':
@@ -133,12 +138,12 @@ def index():
         base_sql += " ORDER BY i.uploaded_at DESC, i.id DESC"
 
     cursor.execute(base_sql, params)
-    items = cursor.fetchall()
+    images = cursor.fetchall()
     cursor.close()
 
-    for row in items:
-        csv = row.get('categories_csv')
-        row['categories'] = csv.split('||') if csv else []
+    for row in images:
+        row['category_names'] = (row.get('category_names_csv') or '').split('||') if row.get('category_names_csv') else []
+        row['license_types']  = (row.get('license_types_csv') or '').split('||') if row.get('license_types_csv') else []
 
     cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cursor.execute("SELECT name FROM categories ORDER BY name")
@@ -147,14 +152,13 @@ def index():
 
     return render_template(
         'index.html',
-        items=items,
+        images=images,
         user=user,
         q=search_query,
         categories=categories,
         active_category=category_filter,
         sort=sort
     )
-
 
 @bp.route('/item_details/<int:id>')
 def item_detail(id):
