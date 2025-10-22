@@ -19,6 +19,7 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg'}
 if not os.path.exists(UPLOAD_FOLDER):
     os.makedirs(UPLOAD_FOLDER)
 
+
 def login_required(f):
     """Require user to be logged in"""
     @wraps(f)
@@ -309,7 +310,7 @@ def delete_user(user_id):
 @role_required('admin')
 def vendor_management():
     tab = request.args.get('tab', 'images')
-    edit_id = request.args.get('edit_id', type=int)          
+    edit_id = request.args.get('edit_id', type=int)
     edit_user_id = request.args.get('edit_user_id', type=int)
 
     form = AddItemForm()
@@ -365,12 +366,13 @@ def vendor_management():
 
         elif action == 'edit_image':
             image_id = request.form.get('image_id', type=int)
-            title    = (request.form.get('title') or '').strip()
+            title = (request.form.get('title') or '').strip()
             event_id = request.form.get('event_id', type=int)
             price_raw = request.form.get('price')
 
             try:
-                price = float(price_raw) if price_raw not in (None, '') else 0.0
+                price = float(price_raw) if price_raw not in (
+                    None, '') else 0.0
             except ValueError:
                 price = 0.0
 
@@ -406,9 +408,9 @@ def vendor_management():
             return redirect(url_for('main.vendor_management', tab='images'))
 
         elif action == 'edit_user':
-            uid   = request.form.get('user_id', type=int)
+            uid = request.form.get('user_id', type=int)
             email = (request.form.get('email') or '').strip()
-            role  = request.form.get('role')
+            role = request.form.get('role')
 
             if role not in ('admin', 'vendor', 'customer'):
                 flash('Invalid role.', 'danger')
@@ -449,7 +451,7 @@ def vendor_management():
                 cur.close()
 
             return redirect(url_for('main.vendor_management', tab='users'))
-        
+
         elif action == 'update_order_status':
             order_id = request.form.get('order_id', type=int)
             status = request.form.get('status')
@@ -461,7 +463,8 @@ def vendor_management():
 
             try:
                 cur = database.connection.cursor()
-                cur.execute("UPDATE orders SET status=%s WHERE id=%s", (status, order_id))
+                cur.execute(
+                    "UPDATE orders SET status=%s WHERE id=%s", (status, order_id))
                 database.connection.commit()
                 flash('Order status updated.', 'success')
             except Exception as e:
@@ -521,30 +524,32 @@ def vendor_management():
         edit_id=edit_id,
         edit_user_id=edit_user_id,
     )
-    
+
+
 @bp.route("/checkout/", methods=['GET', 'POST'])
 def get_cart():
     cur = database.connection.cursor()
     form = CheckoutForm()
 
     user_id = get_current_user_id()
-    session['user_id']=user_id
+
     if not user_id:
         abort(404, description="We can't find the user")
-    
+
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
-    
+
     cur.execute("SELECT username, email FROM users WHERE id =%s", (user_id,))
     user_info = cur.fetchone()
-    
-    user_infos={
-        'name':user_info['username'],
-        'email':user_info['email']
+
+    user_infos = {
+        'name': user_info['username'],
+        'email': user_info['email']
     }
 
     cur.execute("SELECT image_id from cart_items WHERE cart_id = %s",
                 (user_cart['id'],))
+
     image_id_in_cart = cur.fetchall()
     image_id_in_cart = list(image_id_in_cart)
 
@@ -589,14 +594,14 @@ def get_cart():
         total += item['price']
 
     form.username.data = user_info['username']
-    form.email.data=user_info['email']
-    
-    
-    cur.close() 
-    return render_template("checkout.html",user_id=user_id, cart_item = cart_details, 
-                           total = round(total,2),total_items=total_items, user_infos=user_infos,form=form) 
+    form.email.data = user_info['email']
 
-@bp.route("/checkout/remove", methods=['GET','POST'])
+    cur.close()
+    return render_template("checkout.html", user_id=user_id, cart_item=cart_details,
+                           total=round(total, 2), total_items=total_items, user_infos=user_infos, form=form)
+
+
+@bp.route("/checkout/remove", methods=['GET', 'POST'])
 def remove_item():
     cur = database.connection.cursor()
     images_id = request.form.get('image_id')
@@ -607,7 +612,7 @@ def remove_item():
 
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
-    
+
     if not user_cart:
         flash("No cart found for this user")
         return redirect(url_for("main.remove_item", user_id=user_id))
@@ -619,7 +624,6 @@ def remove_item():
     WHERE c.user_id = %s AND ci.image_id = %s
     """, (user_id, images_id))
     result = cur.fetchone()
-   
 
     if result:
         cart_id = result['cart_id']
@@ -805,10 +809,10 @@ def payment_info():
 
         cur.execute("""
             INSERT INTO payments (id,order_id, amount, method, status, paid_at, account_name) VALUES (%s,%s,%s,%s,%s,%s,%s)
-        """, (payment_id,order_id, total_amount, method, payment_status, datetime.now(), accountname))
+        """, (payment_id, order_id, total_amount, method, payment_status, datetime.now(), accountname))
 
-
-        cur.execute("DELETE FROM carts where user_id=%s",(user_id,))
+        # Delete cart from user_id
+        cur.execute("DELETE FROM carts where user_id=%s", (user_id,))
 
         database.connection.commit()
         cur.close()
@@ -818,6 +822,7 @@ def payment_info():
     else:
         flash("There is something wrong with the information, please check and do it again!", "warning")
         return redirect(url_for("main.get_cart", form=form, user_id=user_id))
+
 
 @bp.route('/add_to_cart/<int:image_id>', methods=['POST'])
 def add_to_cart(image_id):
@@ -840,6 +845,7 @@ def add_to_cart(image_id):
         database.connection.commit()
         cart_id = cursor.lastrowid
 
+    # Check for existing (cart_id, image_id) combination, if exists, do not add again
     cursor.execute("""
         SELECT 1 FROM cart_items WHERE cart_id = %s AND image_id = %s
     """, (cart_id, image_id))
@@ -864,6 +870,7 @@ def add_to_cart(image_id):
         cursor.close()
 
     return redirect(url_for('main.item_detail', id=image_id))
+
 
 @bp.get('/500')
 def boom():
