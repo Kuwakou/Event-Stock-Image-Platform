@@ -47,7 +47,6 @@ resolutions = [
     ('2048x2048', '2048x2048'),
 ]
 
-
 class LoginForm(FlaskForm):
     """Form for user login."""
     username = StringField("Username", validators=[InputRequired()])
@@ -72,17 +71,17 @@ class VendorUploadFormDB(FlaskForm):
         'Title',
         filters=[_stripper],
         validators=[DataRequired(
-            message="Title is required."), Length(max=200)]
+            message="Title is required."), Length(max=255)]
     )
     description = TextAreaField('Description', filters=[
                                 _stripper], validators=[Optional()])
-    event_id = SelectField('Event', coerce=int, validators=[DataRequired()])
+    event_id = SelectField('Event', coerce=int, validators=[InputRequired(), NumberRange(min=1)])
     resolution = SelectField(
-        'Resolution', choices=resolutions, validators=[DataRequired()])
+        'Resolution', choices=resolutions, validators=[InputRequired()])
     format = SelectField('Format', choices=[
-        ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[DataRequired()])
-    price = DecimalField('Price', places=2, validators=[
-                         Optional(), NumberRange(min=0)])
+        ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[InputRequired()])
+    price = DecimalField('Price', places=2, default=Decimal('0.00'), validators=[
+                         InputRequired(), NumberRange(min=0)])
     image = FileField(
         'Image',
         validators=[
@@ -96,13 +95,13 @@ class VendorUploadFormDB(FlaskForm):
 
 class VendorEditFormDB(FlaskForm):
     title = StringField('Title', filters=[_stripper], validators=[
-                        DataRequired(), Length(max=200)])
+                        InputRequired(), Length(max=255)])
     description = TextAreaField('Description', validators=[Optional()])
-    event_id = SelectField('Event', coerce=int, validators=[DataRequired()])
+    event_id = SelectField('Event', coerce=int, validators=[Optional()])
     resolution = SelectField(
-        'Resolution', choices=resolutions, validators=[DataRequired()])
+        'Resolution', choices=resolutions, validators=[Optional()])
     format = SelectField('Format', choices=[
-        ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[DataRequired()])
+        ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[Optional()])
     price = DecimalField('Price', places=2, validators=[
                          Optional(), NumberRange(min=0)])
     image = FileField('Image', validators=[
@@ -112,13 +111,13 @@ class VendorEditFormDB(FlaskForm):
 class CheckoutForm(FlaskForm):
     """Form for user checkout."""
     username = StringField("Name (ex: emilychung)", validators = [DataRequired(message="Please enter your full name"),
-            Length(min=3, max=50)])
+            Length(min=1, max=50)])
     email = StringField("Email (ex:emily1234@gmail.com)", validators = [DataRequired(message="Please enter your email"),
             Email(message="Invalid email format")])
 
-    accountname = StringField("Account name", validators = [DataRequired(message="Please enter your account name"),Length(min=3, max=50)])
-    cardnumber = StringField("Card number (ex: xxxxxxxxxxxxxxxx)", validators = [DataRequired(message="Invalid card number"),Length(min=16,max=16)])
-    expiry = StringField("Expiry (ex: MM/YY)", validators = [DataRequired(), Regexp(r"^(0[1-9]|1[0-2])\/(2[5-9]|3[0-9])$", message="Invalid expiry date")])
+    accountname = StringField("Account name (same as credit card)", validators = [DataRequired(message="Please enter your account name"),Length(min=2, max=50)])
+    cardnumber = StringField("Card number (ex: xxxxxxxxxxxxxxxx, 16 digits)", validators = [DataRequired(message="Invalid card number"),Length(min=16,max=16)])
+    expiry = StringField("Expiry (ex: MM/YY, YY >=25)", validators = [DataRequired(), Regexp(r"^(0[1-9]|1[0-2])\/(2[5-9]|3[0-9])$", message="Invalid expiry date")])
     cvc = StringField("CVC (ex:123)", validators = [DataRequired(), Length(min=3,max=3, message="Invalid CVC")])
     agreeterm = BooleanField("Agree terms and License" , validators = [DataRequired(message="You must agree before proceeding")])
     submit = SubmitField("Complete payment")
