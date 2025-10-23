@@ -49,6 +49,7 @@ CREATE TABLE images (
   url VARCHAR(255),
   views INT,
   downloads INT,
+  deleted_at DATETIME NULL,
   -- protect specific data even if user is deleted images from cart or orders
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE RESTRICT,
   -- when vender is deleted, set to vendor id NULL
@@ -124,15 +125,17 @@ CREATE TABLE orders (
 
 CREATE TABLE order_items (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  order_id INT NOT NULL,
-  image_id INT NOT NULL,
+  order_id   INT NOT NULL,
+  image_id   INT NULL,
   license_id INT NOT NULL,
   price DECIMAL(10,2) NOT NULL,
   quantity INT NOT NULL DEFAULT 1,
+  image_title VARCHAR(255) NULL,
+  image_url   VARCHAR(255) NULL,
   CONSTRAINT fk_order_items_order
     FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
   CONSTRAINT fk_order_items_image
-    FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE RESTRICT,
+    FOREIGN KEY (image_id) REFERENCES images(id) ON DELETE SET NULL,
   CONSTRAINT fk_order_items_license
     FOREIGN KEY (license_id) REFERENCES licenses(id) ON DELETE RESTRICT,
   -- restriction that prevents the same image and license from being duplicated within the same order.
@@ -217,13 +220,20 @@ INSERT INTO orders (id, user_id, created_at, status, total_amount) VALUES
 (2,9,'2025-09-23','completed',26.99),
 (3,5,'2025-09-25','completed',20.99);
 
-INSERT INTO order_items (order_id, image_id, license_id, price, quantity) VALUES
-(1,1,2,9.99,1),
-(1,3,3,11.50,1),
-(2,10,2,14.00,1),
-(2,11,1,12.99,1),
-(3,12,2,9.99,1),
-(3,5,2,11.00,1);
+INSERT INTO order_items (order_id, image_id, license_id, price, quantity, image_title, image_url)
+SELECT 1, i.id, 2,  9.99, 1, i.title, i.url FROM images i WHERE i.id=1;
+INSERT INTO order_items (order_id, image_id, license_id, price, quantity, image_title, image_url)
+SELECT 1, i.id, 3, 11.50, 1, i.title, i.url FROM images i WHERE i.id=3;
+
+INSERT INTO order_items (order_id, image_id, license_id, price, quantity, image_title, image_url)
+SELECT 2, i.id, 2, 14.00, 1, i.title, i.url FROM images i WHERE i.id=10;
+INSERT INTO order_items (order_id, image_id, license_id, price, quantity, image_title, image_url)
+SELECT 2, i.id, 1, 12.99, 1, i.title, i.url FROM images i WHERE i.id=11;
+
+INSERT INTO order_items (order_id, image_id, license_id, price, quantity, image_title, image_url)
+SELECT 3, i.id, 2,  9.99, 1, i.title, i.url FROM images i WHERE i.id=12;
+INSERT INTO order_items (order_id, image_id, license_id, price, quantity, image_title, image_url)
+SELECT 3, i.id, 2, 11.00, 1, i.title, i.url FROM images i WHERE i.id=5;
 
 INSERT INTO payments (id, order_id, amount, method, status, paid_at, account_name) VALUES
 (1,1,21.49,'credit_card','paid','2025-09-21','Ada Bell'),
