@@ -87,7 +87,10 @@ def _get_image(image_id: int, owner_id: int):
     cursor.close()
     if not row:
         abort(404)
-    if int(row['vendor_id']) != int(owner_id):
+    # if int(row['vendor_id']) != int(owner_id):
+    #     abort(403)
+
+    if get_current_user_role() != 'admin' and int(row['vendor_id']) != int(owner_id):
         abort(403)
     return row
 
