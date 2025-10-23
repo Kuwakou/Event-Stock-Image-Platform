@@ -121,7 +121,7 @@ def index():
         params.append(category_query)
 
     if filters:
-        base_sql += " WHERE " + " AND ".join(filters)
+        base_sql += " AND " + " AND ".join(filters)
 
     base_sql += """
         GROUP BY
@@ -143,8 +143,10 @@ def index():
     cursor.close()
 
     for row in images:
-        row['category_names'] = (row.get('category_names_csv') or '').split('||') if row.get('category_names_csv') else []
-        row['license_types']  = (row.get('license_types_csv') or '').split('||') if row.get('license_types_csv') else []
+        row['category_names'] = (row.get('category_names_csv') or '').split(
+            '||') if row.get('category_names_csv') else []
+        row['license_types'] = (row.get('license_types_csv') or '').split(
+            '||') if row.get('license_types_csv') else []
 
     cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cursor.execute("SELECT name FROM categories ORDER BY name")
@@ -160,6 +162,7 @@ def index():
         active_category=category_filter,
         sort=sort
     )
+
 
 @bp.route('/item_details/<int:id>')
 def item_detail(id):
@@ -217,7 +220,7 @@ def register():
             form.password.data = sha256(
                 form.password.data.encode()).hexdigest()
             success = add_user(form)
-            
+
             try:
                 success
                 flash('Registration successful!')
@@ -331,9 +334,9 @@ def vendor_management():
     licenses = cur.fetchall()
     cur.close()
 
-    form.event_id.choices     = [(e['id'], e['name']) for e in events]
+    form.event_id.choices = [(e['id'], e['name']) for e in events]
     form.category_ids.choices = [(c['id'], c['name']) for c in category_list]
-    form.license_id.choices   = [(l['id'], l['type']) for l in licenses]
+    form.license_id.choices = [(l['id'], l['type']) for l in licenses]
 
     if request.method == 'POST':
         action = request.form.get('action')
@@ -392,7 +395,8 @@ def vendor_management():
 
             try:
                 cur = database.connection.cursor()
-                cur.execute("UPDATE orders SET status=%s WHERE id=%s", (status, order_id))
+                cur.execute(
+                    "UPDATE orders SET status=%s WHERE id=%s", (status, order_id))
                 database.connection.commit()
                 flash('Order status updated.', 'success')
             except Exception as e:
@@ -410,7 +414,8 @@ def vendor_management():
             else:
                 try:
                     cur = database.connection.cursor()
-                    cur.execute("INSERT INTO events (name) VALUES (%s)", (name,))
+                    cur.execute(
+                        "INSERT INTO events (name) VALUES (%s)", (name,))
                     database.connection.commit()
                     flash('Event added.', 'success')
                 except Exception as e:
@@ -441,7 +446,8 @@ def vendor_management():
             else:
                 try:
                     cur = database.connection.cursor()
-                    cur.execute("INSERT INTO categories (name) VALUES (%s)", (name,))
+                    cur.execute(
+                        "INSERT INTO categories (name) VALUES (%s)", (name,))
                     database.connection.commit()
                     flash('Category added.', 'success')
                 except Exception as e:
@@ -472,7 +478,8 @@ def vendor_management():
             else:
                 try:
                     cur = database.connection.cursor()
-                    cur.execute("INSERT INTO licenses (type) VALUES (%s)", (_type,))
+                    cur.execute(
+                        "INSERT INTO licenses (type) VALUES (%s)", (_type,))
                     database.connection.commit()
                     flash('License added.', 'success')
                 except Exception as e:
@@ -497,7 +504,8 @@ def vendor_management():
             return redirect(url_for('main.vendor_management', tab='licenses'))
 
         elif action == 'add_image':
-            selected_categories = [int(x) for x in request.form.getlist('category_ids')]
+            selected_categories = [
+                int(x) for x in request.form.getlist('category_ids')]
             if not selected_categories:
                 flash("Please select at least one category.", "danger")
                 return redirect(url_for('main.vendor_management', tab='images'))
@@ -559,10 +567,14 @@ def vendor_management():
 
             try:
                 cur = database.connection.cursor()
-                cur.execute("UPDATE images SET deleted_at = NOW() WHERE id=%s", (image_id,))
-                cur.execute("DELETE FROM cart_items WHERE image_id=%s", (image_id,))
-                cur.execute("DELETE FROM image_category WHERE image_id=%s", (image_id,))
-                cur.execute("DELETE FROM image_license  WHERE image_id=%s", (image_id,))
+                cur.execute(
+                    "UPDATE images SET deleted_at = NOW() WHERE id=%s", (image_id,))
+                cur.execute(
+                    "DELETE FROM cart_items WHERE image_id=%s", (image_id,))
+                cur.execute(
+                    "DELETE FROM image_category WHERE image_id=%s", (image_id,))
+                cur.execute(
+                    "DELETE FROM image_license  WHERE image_id=%s", (image_id,))
                 database.connection.commit()
                 flash('Image deleted.', 'success')
             except Exception as e:
@@ -596,8 +608,10 @@ def vendor_management():
         """)
         images = cur.fetchall()
         for row in images:
-            row['category_names'] = (row.get('category_names_csv') or '').split('||') if row.get('category_names_csv') else []
-            row['license_types']  = (row.get('license_types_csv') or '').split('||') if row.get('license_types_csv') else []
+            row['category_names'] = (row.get('category_names_csv') or '').split(
+                '||') if row.get('category_names_csv') else []
+            row['license_types'] = (row.get('license_types_csv') or '').split(
+                '||') if row.get('license_types_csv') else []
 
     elif tab == 'users':
         cur.execute("""
@@ -637,6 +651,7 @@ def vendor_management():
         current_user_role='admin',
     )
 
+
 @bp.route("/checkout/", methods=['GET', 'POST'])
 def get_cart():
     cur = database.connection.cursor()
@@ -664,12 +679,11 @@ def get_cart():
     image_id_in_cart = cur.fetchall()
     image_id_in_cart = list(image_id_in_cart)
 
-    
     cart_details = []
     total = 0
     total_items = 0
-    
-    # Fetch license, category(type) data of images  
+
+    # Fetch license, category(type) data of images
     for ci in image_id_in_cart:
         cur.execute(
             "SELECT license_id FROM image_license WHERE image_id = %s", (ci['image_id'],))
@@ -725,7 +739,7 @@ def remove_item():
     cur.execute("SELECT id FROM carts WHERE user_id = %s", (user_id,))
     user_cart = cur.fetchone()
 
-    # Fetch user_id and image_id 
+    # Fetch user_id and image_id
     cur.execute("""
     SELECT ci.cart_id, ci.image_id
     FROM cart_items ci
@@ -760,9 +774,9 @@ def remove_item():
         else:
             # Otherwise, reload the cart page to show updated items
             return redirect(url_for("main.get_cart", user_id=user_id))
-        
+
     # Render the checkout page if the user's cart does not exist or no action was performed
-    return render_template("checkout.html", user_id=user_id)           
+    return render_template("checkout.html", user_id=user_id)
 
 
 @bp.route("/checkout/clearcart", methods=["GET", "POST"])
@@ -777,7 +791,7 @@ def clear_cart():
         cur.execute("SELECT id FROM carts WHERE user_id=%s", (user_id,))
         user_cart = cur.fetchone()
 
-        #If the user's cart exists
+        # If the user's cart exists
         if user_cart:
             # Delete all items from the user's cart
             cur.execute("DELETE FROM cart_items WHERE cart_id=%s",
@@ -787,7 +801,7 @@ def clear_cart():
             cur.close()
             return redirect(url_for("main.index"))
 
-    #If the request method is not POST, show a warning message
+    # If the request method is not POST, show a warning message
     flash("Invalid request method", "danger")
     cur.close()
     return redirect(url_for("main.index"))
@@ -832,17 +846,16 @@ def get_download():
                     "url": Image_info['url']
                 })
 
-        
         cur.close()
-        
+
         # Render cart_download template, and show the download link with selected images
         return render_template("cart_download.html", user_id=user_id, order_item=order_details)
 
-    #fetch the order details from the session
+    # fetch the order details from the session
     order_details = session.get('order_details', [])
-    
+
     # Render template
-    return render_template("cart_download.html",user_id=user_id,order_item=order_details)
+    return render_template("cart_download.html", user_id=user_id, order_item=order_details)
 
 
 @bp.route("/checkout/payment", methods=['GET', 'POST'])
@@ -863,7 +876,7 @@ def payment_info():
     cur.execute("SELECT image_id FROM cart_items WHERE cart_id=%s",
                 (cart_id['id'],))
     order_items_id = cur.fetchall()
-    
+
     if not order_items_id:
         cur.close()
         flash("Your cart is empty. Please add items before checkout!", "warning")
@@ -877,7 +890,7 @@ def payment_info():
         row = cur.fetchone()
         if row:
             order_items_info.append(row)
-    
+
     # store details into session, for download page use
     session['order_details'] = order_items_info
 
@@ -926,21 +939,19 @@ def payment_info():
             INSERT INTO payments (id,order_id, amount, method, status, paid_at, account_name) VALUES (%s,%s,%s,%s,%s,%s,%s)
         """, (payment_id, order_id, total_amount, method, payment_status, datetime.now(), accountname))
 
-
         # Clear the images from the cart
-        cur.execute("DELETE FROM cart_items where cart_id=%s", (cart_id['id'],))            
+        cur.execute("DELETE FROM cart_items where cart_id=%s",
+                    (cart_id['id'],))
         database.connection.commit()
         cur.close()
 
         flash("Payment Succeed！", "success")
         return redirect(url_for("main.get_download", user_id=user_id))
-        
 
     else:
         # If form validation fails, prompt the user to re-fill the form
         flash("There is something wrong with the information, please check and do it again!", "warning")
         return redirect(url_for("main.get_cart", form=form, user_id=user_id))
-    
 
 
 @bp.route('/add_to_cart/<int:image_id>', methods=['POST'])
