@@ -321,6 +321,7 @@ def management():
         LEFT JOIN image_license il   ON il.image_id = i.id
         LEFT JOIN licenses l         ON l.id = il.license_id
         WHERE i.vendor_id = %s
+        WHERE i.deleted_at IS NULL
         GROUP BY i.id, i.title, i.description, i.resolution, i.format, i.uploaded_at, i.price, i.url, i.event_id, e.name
         ORDER BY i.uploaded_at DESC, i.id DESC
         """,
@@ -378,6 +379,7 @@ def gallery(vendor_id):
         LEFT JOIN image_license il   ON il.image_id = i.id
         LEFT JOIN licenses l         ON l.id = il.license_id
         WHERE i.vendor_id = %s
+        WHERE i.deleted_at IS NULL
         GROUP BY i.id, i.title, i.description, i.resolution, i.format, i.uploaded_at, i.price, i.url, i.event_id, e.name
         ORDER BY i.uploaded_at DESC, i.id DESC
     """, (vendor_id,))

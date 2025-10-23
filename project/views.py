@@ -99,6 +99,7 @@ def index():
         LEFT JOIN categories     c  ON c.id  = ic.category_id
         LEFT JOIN image_license  il ON il.image_id = i.id
         LEFT JOIN licenses       l  ON l.id  = il.license_id
+        WHERE i.deleted_at IS NULL
     """
 
     filters = []
@@ -558,9 +559,10 @@ def vendor_management():
 
             try:
                 cur = database.connection.cursor()
+                cur.execute("UPDATE images SET deleted_at = NOW() WHERE id=%s", (image_id,))
+                cur.execute("DELETE FROM cart_items WHERE image_id=%s", (image_id,))
                 cur.execute("DELETE FROM image_category WHERE image_id=%s", (image_id,))
                 cur.execute("DELETE FROM image_license  WHERE image_id=%s", (image_id,))
-                cur.execute("DELETE FROM images         WHERE id=%s", (image_id,))
                 database.connection.commit()
                 flash('Image deleted.', 'success')
             except Exception as e:
@@ -588,6 +590,7 @@ def vendor_management():
             LEFT JOIN categories     c  ON c.id  = ic.category_id
             LEFT JOIN image_license  il ON il.image_id = i.id
             LEFT JOIN licenses       l  ON l.id  = il.license_id
+            WHERE i.deleted_at IS NULL
             GROUP BY i.id, i.title, i.price, i.url, i.resolution, i.format, i.uploaded_at, u.username, e.name
             ORDER BY i.uploaded_at DESC, i.id DESC
         """)
