@@ -99,10 +99,9 @@ def index():
         LEFT JOIN categories     c  ON c.id  = ic.category_id
         LEFT JOIN image_license  il ON il.image_id = i.id
         LEFT JOIN licenses       l  ON l.id  = il.license_id
-        WHERE i.deleted_at IS NULL
     """
 
-    filters = []
+    filters = ["i.deleted_at IS NULL"]
     params = []
     if like_query:
         filters.append("""
@@ -893,6 +892,7 @@ def payment_info():
 
     # store details into session, for download page use
     session['order_details'] = order_items_info
+    session['total_amount']=total_amount
 
     # Auto-fill user's infos
     if request.method == "GET" and user_info:
@@ -931,8 +931,8 @@ def payment_info():
 
             license_id = licenseid['license_id']
             cur.execute("""
-                INSERT INTO order_items (order_id, image_id, license_id, price, quantity) VALUES (%s,%s,%s,%s,%s)
-            """, (order_id, item['id'], license_id, item['price'], 1))
+                INSERT INTO order_items (order_id, image_id, license_id, price, quantity,image_title,image_url) VALUES (%s,%s,%s,%s,%s,%s,%s)
+            """, (order_id, item['id'], license_id, item['price'], 1, item['title'], item['url'] ))
 
         # Add a new payment record into database
         cur.execute("""
