@@ -12,16 +12,19 @@ from MySQLdb import IntegrityError
 
 bp = Blueprint('vendor', __name__, url_prefix='/vendor')
 ALLOWED = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
-UUID_RE = re.compile(r"^[0-9a-f]{32}\.[a-z0-9]+$") # UUID = unique random ID → no filename conflict, no guessable URLs.
+# UUID = unique random ID → no filename conflict, no guessable URLs.
+UUID_RE = re.compile(r"^[0-9a-f]{32}\.[a-z0-9]+$")
 UPLOAD_SUBDIR = "img"
 
 
 def _is_user_upload(url: str) -> bool:
     return bool(url) and url.lstrip("/").startswith(f"{UPLOAD_SUBDIR}/")
 
+
 def _abs_static_path(relpath: str) -> str:
     safe = (relpath or "").lstrip("/")
     return os.path.join(current_app.static_folder, safe)
+
 
 def _delete_file_if_unreferenced(url: str) -> bool:
     if not _is_user_upload(url):
@@ -64,6 +67,7 @@ def _remove_uploaded_file(url: str):
     except Exception as e:
         current_app.logger.warning(f"Failed to remove file {url}: {e}")
 
+
 def _save_to_uploads(fs) -> str:
     fn = secure_filename(fs.filename or '')
     if '.' not in fn:
@@ -87,12 +91,10 @@ def _get_image(image_id: int, owner_id: int):
     cursor.close()
     if not row:
         abort(404)
-    # if int(row['vendor_id']) != int(owner_id):
-    #     abort(403)
-
     if get_current_user_role() != 'admin' and int(row['vendor_id']) != int(owner_id):
         abort(403)
     return row
+
 
 @bp.route('/edit/<int:image_id>', methods=['GET', 'POST'])
 def edit(image_id):
@@ -101,7 +103,7 @@ def edit(image_id):
 
     form = VendorEditFormDB()
     cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
-    
+
     cursor.execute("SELECT id, name FROM events ORDER BY name")
     events = cursor.fetchall()
     cursor.execute("SELECT id, name FROM categories ORDER BY name")
@@ -109,28 +111,30 @@ def edit(image_id):
     cursor.execute("SELECT id, type FROM licenses ORDER BY type")
     licenses = cursor.fetchall()
 
-    form.event_id.choices     = [(e['id'], e['name']) for e in events]
+    form.event_id.choices = [(e['id'], e['name']) for e in events]
     form.category_ids.choices = [(c['id'], c['name']) for c in categories]
-    form.license_id.choices   = [(l['id'], l['type']) for l in licenses]
+    form.license_id.choices = [(l['id'], l['type']) for l in licenses]
 
-    cursor.execute("SELECT category_id FROM image_category WHERE image_id=%s", (image_id,))
+    cursor.execute(
+        "SELECT category_id FROM image_category WHERE image_id=%s", (image_id,))
     existing = cursor.fetchall()
     existing_ids = [row['category_id'] for row in existing]
 
-    cursor.execute("SELECT license_id FROM image_license WHERE image_id=%s LIMIT 1", (image_id,))
+    cursor.execute(
+        "SELECT license_id FROM image_license WHERE image_id=%s LIMIT 1", (image_id,))
     lic_row = cursor.fetchone()
     current_license_id = lic_row['license_id'] if lic_row else None
     cursor.close()
 
     if request.method == 'GET':
-        form.title.data        = img['title']
-        form.description.data  = img.get('description') or ''
-        form.event_id.data     = img['event_id']
+        form.title.data = img['title']
+        form.description.data = img.get('description') or ''
+        form.event_id.data = img['event_id']
         form.category_ids.data = existing_ids
-        form.license_id.data   = current_license_id
-        form.resolution.data   = img['resolution']
-        form.format.data       = img['format']
-        form.price.data        = img.get('price')
+        form.license_id.data = current_license_id
+        form.resolution.data = img['resolution']
+        form.format.data = img['format']
+        form.price.data = img.get('price')
         return render_template(
             'vendor_edit.html',
             form=form,
@@ -188,13 +192,15 @@ def edit(image_id):
             )
         )
 
-        cursor.execute("DELETE FROM image_category WHERE image_id=%s", (image_id,))
+        cursor.execute(
+            "DELETE FROM image_category WHERE image_id=%s", (image_id,))
         cursor.executemany(
             "INSERT INTO image_category (image_id, category_id) VALUES (%s, %s)",
             [(image_id, cid) for cid in selected_ids_post]
         )
 
-        cursor.execute("DELETE FROM image_license WHERE image_id=%s", (image_id,))
+        cursor.execute(
+            "DELETE FROM image_license WHERE image_id=%s", (image_id,))
         if form.license_id.data:
             cursor.execute(
                 "INSERT INTO image_license (image_id, license_id) VALUES (%s, %s)",
@@ -218,8 +224,10 @@ def edit(image_id):
         category_list=categories,
         licenses=licenses,
         selected_category_ids=selected_ids_post or existing_ids,
-        current_license_id=request.form.get('license_id', type=int) if request.form.get('license_id') else current_license_id
+        current_license_id=request.form.get('license_id', type=int) if request.form.get(
+            'license_id') else current_license_id
     )
+
 
 @bp.post('/delete/<int:image_id>')
 def delete(image_id):
@@ -249,15 +257,17 @@ def management():
     cursor.execute("SELECT id, type FROM licenses ORDER BY type")
     licenses = cursor.fetchall()
 
-    form.event_id.choices     = [(e['id'], e['name']) for e in events]
+    form.event_id.choices = [(e['id'], e['name']) for e in events]
     form.category_ids.choices = [(c['id'], c['name']) for c in categories]
-    form.license_id.choices   = [(l['id'], l['type']) for l in licenses]
+    form.license_id.choices = [(l['id'], l['type']) for l in licenses]
 
     action = request.form.get('action', '')
 
     if request.method == 'POST' and (action in ('', None, 'add_image')):
-        selected_categories = [int(x) for x in request.form.getlist('category_ids')]
-        missing_image = (not form.image.data) or (getattr(form.image.data, "filename", "") == "")
+        selected_categories = [int(x)
+                               for x in request.form.getlist('category_ids')]
+        missing_image = (not form.image.data) or (
+            getattr(form.image.data, "filename", "") == "")
 
         if not selected_categories:
             flash("Please select at least one category.", "danger")
@@ -267,7 +277,8 @@ def management():
         if form.validate_on_submit() and selected_categories:
             url = _save_to_uploads(form.image.data)
             uploaded_at = datetime.date.today()
-            price = float(form.price.data) if form.price.data is not None else 0.0
+            price = float(
+                form.price.data) if form.price.data is not None else 0.0
 
             cursor.execute(
                 """
@@ -331,10 +342,14 @@ def management():
     cursor.close()
 
     for r in images:
-        r['category_names'] = (r.get('category_names_csv') or '').split('||') if r.get('category_names_csv') else []
-        r['category_ids']   = [int(x) for x in (r.get('category_ids_csv') or '').split(',')] if r.get('category_ids_csv') else []
-        r['license_types']  = (r.get('license_types_csv') or '').split('||') if r.get('license_types_csv') else []
-        r['license_id']     = int((r.get('license_ids_csv') or '').split(',')[0]) if r.get('license_ids_csv') else None
+        r['category_names'] = (r.get('category_names_csv') or '').split(
+            '||') if r.get('category_names_csv') else []
+        r['category_ids'] = [int(x) for x in (r.get('category_ids_csv') or '').split(
+            ',')] if r.get('category_ids_csv') else []
+        r['license_types'] = (r.get('license_types_csv') or '').split(
+            '||') if r.get('license_types_csv') else []
+        r['license_id'] = int((r.get('license_ids_csv') or '').split(',')[
+                              0]) if r.get('license_ids_csv') else None
 
     return render_template(
         'vendor_management.html',
@@ -344,7 +359,8 @@ def management():
         category_list=categories,
         licenses=licenses
     )
-    
+
+
 @bp.get('/gallery')
 def my_gallery():
     uid = get_current_user_id()
@@ -352,15 +368,18 @@ def my_gallery():
         abort(403)
     return redirect(url_for('vendor.gallery', vendor_id=int(uid)))
 
+
 @bp.get('/gallery/<int:vendor_id>')
 def gallery(vendor_id):
-    cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)  # ✅ DictCursor
+    cursor = database.connection.cursor(
+        MySQLdb.cursors.DictCursor)  # ✅ DictCursor
 
     cursor.execute(
         "SELECT id, firstname, surname FROM users WHERE id=%s AND role='vendor'", (vendor_id,))
     vendor_data = cursor.fetchone()
     if vendor_data:
-        vendor = {"id": vendor_id, "name": f"{vendor_data['firstname']} {vendor_data['surname']}"}
+        vendor = {"id": vendor_id,
+                  "name": f"{vendor_data['firstname']} {vendor_data['surname']}"}
     else:
         vendor = {"id": vendor_id, "name": f"Vendor #{vendor_id}"}
 
@@ -388,10 +407,14 @@ def gallery(vendor_id):
     cursor.close()
 
     for row in images:
-        row['category_names'] = (row.get('category_names_csv') or '').split('||') if row.get('category_names_csv') else []
-        row['category_ids']   = [int(x) for x in (row.get('category_ids_csv') or '').split(',')] if row.get('category_ids_csv') else []
-        row['license_types']  = (row.get('license_types_csv') or '').split('||') if row.get('license_types_csv') else []
-        row['license_ids']    = [int(x) for x in (row.get('license_ids_csv') or '').split(',')] if row.get('license_ids_csv') else []
+        row['category_names'] = (row.get('category_names_csv') or '').split(
+            '||') if row.get('category_names_csv') else []
+        row['category_ids'] = [int(x) for x in (row.get('category_ids_csv') or '').split(
+            ',')] if row.get('category_ids_csv') else []
+        row['license_types'] = (row.get('license_types_csv') or '').split(
+            '||') if row.get('license_types_csv') else []
+        row['license_ids'] = [int(x) for x in (row.get('license_ids_csv') or '').split(
+            ',')] if row.get('license_ids_csv') else []
 
     total = len(images)
 
