@@ -24,7 +24,6 @@ Vendors can upload and tag new images, set license types (e.g., free, editorial,
 👤 Role-based access for admins, vendors, and users
 
 ✅ Authentication and Access Controls
-
 💼 User Authentication System
 Implement a complete user authentication system, including registration, login, and logout, using hashed passwords and session-based authentication.
    * Clicking the top-right "Sign In" button on the homepage allows users to log in as an admin, vendor, or customer.
