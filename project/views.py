@@ -550,6 +550,27 @@ def vendor_management():
 
             return redirect(url_for('main.vendor_management', tab='images'))
 
+        elif action == 'delete_image':
+            image_id = request.form.get('image_id', type=int)
+            if not image_id:
+                flash('Invalid image id.', 'danger')
+                return redirect(url_for('main.vendor_management', tab='images'))
+
+            try:
+                cur = database.connection.cursor()
+                cur.execute("DELETE FROM image_category WHERE image_id=%s", (image_id,))
+                cur.execute("DELETE FROM image_license  WHERE image_id=%s", (image_id,))
+                cur.execute("DELETE FROM images         WHERE id=%s", (image_id,))
+                database.connection.commit()
+                flash('Image deleted.', 'success')
+            except Exception as e:
+                database.connection.rollback()
+                flash(f'Failed to delete: {e}', 'danger')
+            finally:
+                cur.close()
+
+            return redirect(url_for('main.vendor_management', tab='images'))
+
     images, users, orders = [], [], []
     cur = database.connection.cursor(MySQLdb.cursors.DictCursor)
 
