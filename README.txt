@@ -75,17 +75,12 @@ This makes the database faster and more efficient, allowing applications to hand
 - Database: MySQL
 
 📋 Setup & Run Instructions
-1. Create a virtual environment:
-   python3 -m venv venv
 
-2. Activate the virtual environment:
-   source venv/bin/activate        # macOS/Linux
-   venv\Scripts\activate          # Windows
-
-3. Install dependencies:
+1. Install dependencies:
    pip install -r requirements.txt
 
-4. Run the application:
-   python3 run.py
+2. Run the application:
+   python3 run.py Mac
+   python run.py  Windows
 
 > The application will be available at http://127.0.0.1:5000
