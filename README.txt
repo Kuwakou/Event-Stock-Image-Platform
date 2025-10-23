@@ -24,7 +24,8 @@ Vendors can upload and tag new images, set license types (e.g., free, editorial,
   * desktop, tablet size will include wide version of navigation, header, footer
 
 < Database >
-The database IFN582 includes tables for users, images, events, categories, license, carts, orders, and payment. Sample data demonstrates multiple categories, license types, and three completed transactions. Foreign keys, unique constraints, and indexes ensure data integrity and efficient queries.
+The database IFN582 includes tables for users, images, events, categories, license, carts, orders, and payment. 
+Sample data demonstrates multiple categories, license types, and three completed transactions. Foreign keys, unique constraints, and indexes ensure data integrity and efficient queries.
 The purpose of using indexes in a database is to improve its efficiency and speed. 
 When an index is applied, MySQL does not need to scan all the data from the beginning to find a specific record. 
 Instead, it can quickly locate the desired information by jumping directly to the relevant data, similar to how an index in a book helps you find a topic without reading every page. 
