@@ -76,6 +76,10 @@ def index():
 
     cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
 
+    # Use LEFT JOIN so images still appear even if they have no categories/licenses/events; INNER JOIN would drop those rows.
+    # GROUP_CONCAT: aggregates many row values into a single comma/string per group (e.g., category names for each image).
+    # DISTINCT: removes duplicates inside GROUP_CONCAT so repeated joins (same category/license) don’t produce duplicates.
+    # SEPARATOR '||': custom delimiter between aggregated values; easier to split safely in Python than commas used elsewhere.
     base_sql = """
         SELECT
             i.id,
@@ -120,7 +124,7 @@ def index():
         params.append(category_query)
 
     if filters:
-        base_sql += " AND " + " AND ".join(filters)
+        base_sql += " WHERE " + " AND ".join(filters)
 
     base_sql += """
         GROUP BY
@@ -142,10 +146,8 @@ def index():
     cursor.close()
 
     for row in images:
-        row['category_names'] = (row.get('category_names_csv') or '').split(
-            '||') if row.get('category_names_csv') else []
-        row['license_types'] = (row.get('license_types_csv') or '').split(
-            '||') if row.get('license_types_csv') else []
+        row['category_names'] = (row.get('category_names_csv') or '').split('||') if row.get('category_names_csv') else []
+        row['license_types']  = (row.get('license_types_csv') or '').split('||') if row.get('license_types_csv') else []
 
     cursor = database.connection.cursor(MySQLdb.cursors.DictCursor)
     cursor.execute("SELECT name FROM categories ORDER BY name")
@@ -161,7 +163,6 @@ def index():
         active_category=category_filter,
         sort=sort
     )
-
 
 @bp.route('/item_details/<int:id>')
 def item_detail(id):
@@ -650,7 +651,6 @@ def vendor_management():
         current_user_role='admin',
     )
 
-
 @bp.route("/checkout/", methods=['GET', 'POST'])
 def get_cart():
     cur = database.connection.cursor()
@@ -678,11 +678,12 @@ def get_cart():
     image_id_in_cart = cur.fetchall()
     image_id_in_cart = list(image_id_in_cart)
 
+    
     cart_details = []
     total = 0
     total_items = 0
-
-    # Fetch license, category(type) data of images
+    
+    # Fetch license, category(type) data of images  
     for ci in image_id_in_cart:
         cur.execute(
             "SELECT license_id FROM image_license WHERE image_id = %s", (ci['image_id'],))
@@ -725,7 +726,6 @@ def get_cart():
     cur.close()
     return render_template("checkout.html", user_id=user_id, cart_item=cart_details,
                            total=round(total, 2), total_items=total_items, user_infos=user_infos, form=form)
-
 
 @bp.route("/checkout/remove", methods=['GET', 'POST'])
 def remove_item():

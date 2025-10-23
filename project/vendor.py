@@ -8,7 +8,6 @@ from project.db import get_current_user_id, get_current_user_role
 from . import database
 from .forms import VendorUploadFormDB, VendorEditFormDB
 import re
-from MySQLdb import IntegrityError
 
 bp = Blueprint('vendor', __name__, url_prefix='/vendor')
 ALLOWED = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
@@ -16,44 +15,7 @@ ALLOWED = {'jpg', 'jpeg', 'png', 'webp', 'gif'}
 UUID_RE = re.compile(r"^[0-9a-f]{32}\.[a-z0-9]+$")
 UPLOAD_SUBDIR = "img"
 
-
-def _is_user_upload(url: str) -> bool:
-    return bool(url) and url.lstrip("/").startswith(f"{UPLOAD_SUBDIR}/")
-
-
-def _abs_static_path(relpath: str) -> str:
-    safe = (relpath or "").lstrip("/")
-    return os.path.join(current_app.static_folder, safe)
-
-
-def _delete_file_if_unreferenced(url: str) -> bool:
-    if not _is_user_upload(url):
-        return False
-
-    cursor = database.connection.cursor()
-    cursor.execute("SELECT COUNT(*) AS c FROM images WHERE url=%s", (url,))
-    still = cursor.fetchone()["c"]
-    cursor.close()
-    if still > 0:
-        return False
-
-    path = _abs_static_path(url)
-    uploads_root = os.path.join(current_app.static_folder, UPLOAD_SUBDIR)
-    try:
-        if os.path.commonpath([os.path.realpath(path), os.path.realpath(uploads_root)]) != os.path.realpath(uploads_root):
-            return False
-    except Exception:
-        return False
-
-    if os.path.exists(path):
-        try:
-            os.remove(path)
-            return True
-        except Exception:
-            return False
-    return False
-
-
+# If vendor or admin deletes or replaces an uploaded file, remove it from the filesystem.
 def _remove_uploaded_file(url: str):
     if not url:
         return
@@ -68,6 +30,7 @@ def _remove_uploaded_file(url: str):
         current_app.logger.warning(f"Failed to remove file {url}: {e}")
 
 
+# Save uploaded file to UPLOAD_FOLDER with a UUID filename.
 def _save_to_uploads(fs) -> str:
     fn = secure_filename(fs.filename or '')
     if '.' not in fn:
@@ -84,6 +47,7 @@ def _save_to_uploads(fs) -> str:
     return f"img/{new_name}"
 
 
+# Retrieve image by ID and check ownership or admin rights.
 def _get_image(image_id: int, owner_id: int):
     cursor = database.connection.cursor()
     cursor.execute("SELECT * FROM images WHERE id=%s", (image_id,))
@@ -96,6 +60,7 @@ def _get_image(image_id: int, owner_id: int):
     return row
 
 
+# Edit existing image. (Only by owner or admin, title, description, categories, license, event, file replacement, price, resolution, format.)
 @bp.route('/edit/<int:image_id>', methods=['GET', 'POST'])
 def edit(image_id):
     uid = get_current_user_id()
@@ -229,6 +194,7 @@ def edit(image_id):
     )
 
 
+# Delete existing image. (Only by owner or admin.)
 @bp.post('/delete/<int:image_id>')
 def delete(image_id):
     uid = get_current_user_id()
@@ -244,6 +210,7 @@ def delete(image_id):
     return redirect(url_for('vendor.management'))
 
 
+# Vendor management page: upload new images, view existing uploads, edit or delete.
 @bp.route('/management', methods=['GET', 'POST'])
 def management():
     form = VendorUploadFormDB()
@@ -316,6 +283,8 @@ def management():
             flash('Image uploaded!', 'success')
             return redirect(url_for('vendor.management'))
 
+    # Retrieve existing images for this vendor.
+    # Use LEFT JOIN so images still appear even if they have no categories/licenses/events; INNER JOIN would drop those rows.
     cursor.execute(
         """
         SELECT
@@ -361,6 +330,7 @@ def management():
     )
 
 
+# Access own vendor gallery.
 @bp.get('/gallery')
 def my_gallery():
     uid = get_current_user_id()
@@ -369,10 +339,11 @@ def my_gallery():
     return redirect(url_for('vendor.gallery', vendor_id=int(uid)))
 
 
+# View specified vendor gallery.
 @bp.get('/gallery/<int:vendor_id>')
 def gallery(vendor_id):
     cursor = database.connection.cursor(
-        MySQLdb.cursors.DictCursor)  # ✅ DictCursor
+        MySQLdb.cursors.DictCursor)
 
     cursor.execute(
         "SELECT id, firstname, surname FROM users WHERE id=%s AND role='vendor'", (vendor_id,))
@@ -406,15 +377,16 @@ def gallery(vendor_id):
     images = cursor.fetchall()
     cursor.close()
 
-    for row in images:
-        row['category_names'] = (row.get('category_names_csv') or '').split(
-            '||') if row.get('category_names_csv') else []
-        row['category_ids'] = [int(x) for x in (row.get('category_ids_csv') or '').split(
-            ',')] if row.get('category_ids_csv') else []
-        row['license_types'] = (row.get('license_types_csv') or '').split(
-            '||') if row.get('license_types_csv') else []
-        row['license_ids'] = [int(x) for x in (row.get('license_ids_csv') or '').split(
-            ',')] if row.get('license_ids_csv') else []
+    # Process category and license CSV fields into lists.
+    for image in images:
+        image['category_names'] = (image.get('category_names_csv') or '').split(
+            '||') if image.get('category_names_csv') else []
+        image['category_ids'] = [int(x) for x in (image.get('category_ids_csv') or '').split(
+            ',')] if image.get('category_ids_csv') else []
+        image['license_types'] = (image.get('license_types_csv') or '').split(
+            '||') if image.get('license_types_csv') else []
+        image['license_ids'] = [int(x) for x in (image.get('license_ids_csv') or '').split(
+            ',')] if image.get('license_ids_csv') else []
 
     total = len(images)
 
