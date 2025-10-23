@@ -876,9 +876,11 @@ def payment_info():
         row = cur.fetchone()
         if row:
             order_items_info.append(row)
+            total_amount += row['price']
     
     # store details into session, for download page use
     session['order_details'] = order_items_info
+    session['total_amount']=total_amount
 
     # Auto-fill user's infos
     if request.method == "GET" and user_info:
@@ -917,8 +919,8 @@ def payment_info():
 
             license_id = licenseid['license_id']
             cur.execute("""
-                INSERT INTO order_items (order_id, image_id, license_id, price, quantity) VALUES (%s,%s,%s,%s,%s)
-            """, (order_id, item['id'], license_id, item['price'], 1))
+                INSERT INTO order_items (order_id, image_id, license_id, price, quantity,image_title,image_url) VALUES (%s,%s,%s,%s,%s,%s,%s)
+            """, (order_id, item['id'], license_id, item['price'], 1, item['title'], item['url'] ))
 
         # Add a new payment record into database
         cur.execute("""
