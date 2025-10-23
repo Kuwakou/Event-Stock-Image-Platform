@@ -20,6 +20,8 @@ Vendors can upload and tag new images, set license types (e.g., free, editorial,
    * Admin tabs for managing all images, users, orders, categories, events, licenses (create, read, edit, delete)
 👤 Role-based access for admins, vendors, and users
 🎨 Responsive UI
+  * support small size for mobile with hamburger menus on navigation
+  * desktop, tablet size will include wide version of navigation, header, footer
 
 💻 Tech Stack
 - Frontend: HTML5, CSS3, Bootstrap
