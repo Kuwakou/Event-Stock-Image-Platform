@@ -199,15 +199,16 @@ INSERT INTO images (id, title, description, resolution, format, uploaded_at, pri
 (12, 'Aurora', 'Aurora in Tasmina', '4096x2731', 'jpg', '2025-07-30', 9.99, 3, 4, 'img/gallery_4.jpg','345','54'),
 (13, 'Geometry', 'Geometry for the wallpaper', '4000x2667', 'jpg', '2025-09-06', 8.0, 2, 3, 'img/gallery_5.jpg','44','55'),
 (14, 'White Curtain', 'The white world', '4000x2667', 'jpg', '2025-08-05', 7.25, 2, 3, 'img/gallery_6.jpg','543','54'),
-(15, 'River Side', 'Calm in the river', '4096x2731', 'jpg', '2025-08-05', 8.75, 3, 4, 'img/gallery_7.jpg','65','34');
+(15, 'River Side', 'Calm in the river', '4096x2731', 'jpg', '2025-08-05', 8.75, 3, 4, 'img/gallery_7.jpg','65','34'),
+(16, 'Cat Contest', 'Cutest cat contest', '4096x2731', 'jpg', '2025-10-23', 100, 2, 3, 'img/gallery_8.jpg','900','300');
 
 INSERT INTO image_category (image_id, category_id) VALUES
 (1,1),(1,5),(2,2),(2,5),(3,3),(3,4),(4,5),(5,1),(6,1),(7,5),
-(8,1),(9,3),(10,1),(10,5),(11,2),(12,1),(12,4),(13,3),(14,3),(15,1);
+(8,1),(9,3),(10,1),(10,5),(11,2),(12,1),(12,4),(13,3),(14,3),(15,1),(16,3);
 
 INSERT INTO image_license (image_id, license_id) VALUES
 (1,1),(2,2),(3,2),(4,3),(5,2),(6,1),(7,2),(8,3),(9,2),
-(10,2),(11,1),(12,2),(13,3),(14,1),(15,2);
+(10,2),(11,1),(12,2),(13,3),(14,1),(15,2),(16,3);
 
 INSERT INTO carts (id, user_id, created_at) VALUES
 (1,5,'2025-09-20'), (2,9,'2025-09-22');
