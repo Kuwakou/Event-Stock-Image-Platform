@@ -6,9 +6,18 @@ Vendors can upload and tag new images, set license types (e.g., free, editorial,
 
 ✨ Features
 🔍 Discover event photos with search & filters
-📷 View detailed image metadata
+📷 public gallery for customer
+   * view image thumbnail, title, uploaded_date, price, resolution, license, event, categories, vendor_name
+   * go to item detail page
 🛒 Add to cart and download after secure checkout
-📊 Vendors manage their gallery (Dashboard)
+📊 Vendor gallery for specific vendor
+   * vendor can view their own gallery
+   * every vendor can view other vendor's gallery
+🎆 Vendor management (Dashboard)
+   * every vendor can manage their own images (upload, read, edit, delete)
+   * not permitted for accessing another vendor's gallery
+🟣 Admin management (Dashboard)
+   * Admin tabs for managing all images, users, orders, categories, events, licenses (create, read, edit, delete)
 👤 Role-based access for admins, vendors, and users
 🎨 Responsive UI
 
