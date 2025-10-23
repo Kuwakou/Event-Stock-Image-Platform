@@ -4,7 +4,7 @@ import datetime
 import MySQLdb
 from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session, abort
 from werkzeug.utils import secure_filename
-from project.db import get_current_user_id
+from project.db import get_current_user_id, get_current_user_role
 from . import database
 from .forms import VendorUploadFormDB, VendorEditFormDB
 import re
@@ -90,7 +90,6 @@ def _get_image(image_id: int, owner_id: int):
     if int(row['vendor_id']) != int(owner_id):
         abort(403)
     return row
-
 
 @bp.route('/edit/<int:image_id>', methods=['GET', 'POST'])
 def edit(image_id):
@@ -203,7 +202,10 @@ def edit(image_id):
         cursor.close()
 
         flash('Image updated!', 'success')
-        return redirect(url_for('vendor.management'))
+        if get_current_user_role() == 'admin':
+            return redirect(url_for('main.vendor_management', tab='images'))
+        else:
+            return redirect(url_for('vendor.management'))
 
     return render_template(
         'vendor_edit.html',
@@ -215,7 +217,6 @@ def edit(image_id):
         selected_category_ids=selected_ids_post or existing_ids,
         current_license_id=request.form.get('license_id', type=int) if request.form.get('license_id') else current_license_id
     )
-
 
 @bp.post('/delete/<int:image_id>')
 def delete(image_id):

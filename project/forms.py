@@ -8,12 +8,21 @@ from wtforms.fields import SubmitField, StringField, PasswordField, SelectField,
 
 def _stripper(v): return v.strip() if isinstance(v, str) else v
 
+ALLOWED = ['jpg', 'jpeg', 'png', 'webp', 'gif']
+
+resolutions = [
+    ('6000x4000', '6000x4000'),
+    ('4096x2731', '4096x2731'),
+    ('4000x2667', '4000x2667'),
+    ('3840x2160', '3840x2160'),
+    ('2048x2048', '2048x2048'),
+]
+
 class MultiCheckboxField(SelectMultipleField):
     widget = widgets.ListWidget(prefix_label=False)
     option_widget = widgets.CheckboxInput()
 
 class AddItemForm(FlaskForm):
-    """Form for adding an item."""
     title = StringField("Title", validators=[InputRequired()])
     description = TextAreaField(
         "Description", validators=[InputRequired()])
@@ -30,20 +39,19 @@ class AddItemForm(FlaskForm):
         FileAllowed(['jpg', 'jpeg', 'png'], 'Only image files are allowed!')
     ])
     event_id = SelectField("Event", coerce=int, validators=[DataRequired()])
+    category_ids = MultiCheckboxField(
+        'Categories',
+        coerce=int,
+        validators=[Length(min=1, message='Please select at least one category.')]
+    )
+    license_id = SelectField('License', coerce=int, validators=[InputRequired()])
+    resolution = SelectField(
+        'Resolution', choices=resolutions, validators=[InputRequired()])
+    format = SelectField('Format', choices=[
+        ('jpg', 'JPG'), ('png', 'PNG'), ('webp', 'WEBP')], validators=[InputRequired()])
+    price = DecimalField('Price', places=2, default=Decimal('0.00'), validators=[
+                            InputRequired(), NumberRange(min=0)])
     submit = SubmitField("Submit")
-
-def _stripper(v): return v.strip() if isinstance(v, str) else v
-
-
-ALLOWED = ['jpg', 'jpeg', 'png', 'webp', 'gif']
-
-resolutions = [
-    ('6000x4000', '6000x4000'),
-    ('4096x2731', '4096x2731'),
-    ('4000x2667', '4000x2667'),
-    ('3840x2160', '3840x2160'),
-    ('2048x2048', '2048x2048'),
-]
 
 class LoginForm(FlaskForm):
     """Form for user login."""
