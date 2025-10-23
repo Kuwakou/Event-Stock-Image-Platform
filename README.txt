@@ -12,7 +12,14 @@ Vendors can upload and tag new images, set license types (e.g., free, editorial,
 📷 public gallery for customer
    * view image thumbnail, title, uploaded_date, price, resolution, license, event, categories, vendor_name
    * go to item detail page
-🛒 Add to cart and download after secure checkout
+🛒 Add to Cart and Secure Checkout
+   * Users can add an unlimited number of images to their shopping cart from the item detail page.
+   * Users can view all selected images and the total price in their shopping cart.
+   * Users can remove individual images from the cart.
+   * Users can clear all images from the cart at once.
+   * Users can complete the payment by entering valid credit card details.
+   * Credit card details are validated during the checkout process.
+   * After a successful payment, users can see the “Download” button on the download page.
 📊 Vendor gallery for specific vendor
    * vendor can view their own gallery
    * every vendor can view other vendor's gallery
