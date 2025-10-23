@@ -99,10 +99,9 @@ def index():
         LEFT JOIN categories     c  ON c.id  = ic.category_id
         LEFT JOIN image_license  il ON il.image_id = i.id
         LEFT JOIN licenses       l  ON l.id  = il.license_id
-        WHERE i.deleted_at IS NULL
     """
 
-    filters = []
+    filters = ["i.deleted_at IS NULL"]
     params = []
     if like_query:
         filters.append("""
